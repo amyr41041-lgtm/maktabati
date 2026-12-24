@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مكتبتي</title>
+<meta name="claude:search" content="مكتبة شخصية على الهاتف لحفظ ملفات PDF والصور والملفات النصية والمصطلحات. يبحث المستخدم في أسماء الملفات ونصوصها وعناوينها ويفتح الصفحة المطابقة. واجهة عربية.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:light;--bg:#eef2ea;--card:#fff;--ink:#17261b;--mute:#596b5c;--line:#cdd8c8;--accent:#2f6b3a;--on:#fff;--hit:#f6dd7a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101a13;--card:#19261d;--ink:#e6eee3;--mute:#9db09f;--line:#2f4235;--accent:#8fce8a;--on:#0f1c12;--hit:#6d5a10}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101a13;--card:#19261d;--ink:#e6eee3;--mute:#9db09f;--line:#2f4235;--accent:#8fce8a;--on:#0f1c12;--hit:#6d5a10}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tajawal,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{margin:0 0 8px;font-weight:800;font-size:28px}
+input,textarea,button,.btn{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px}
+input,textarea{width:100%;margin-bottom:8px}
+button,.btn{cursor:pointer;display:inline-block}
+.p{background:var(--accent);color:var(--on);border-color:var(--accent)}
+#q{border:2px solid var(--accent);font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+article{background:var(--card);border-inline-start:4px solid var(--accent);padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+article p{margin:4px 0;color:var(--mute);white-space:pre-wrap}
+article button{padding:2px 10px;margin:4px 0 0 6px}
+mark{background:var(--hit);color:var(--ink)}
+#view{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#view canvas,#view img{display:block;width:calc(var(--z,1)*100%);max-width:none}
+#view{touch-action:pan-x pan-y}
+#back,#pn{position:fixed;opacity:.65;z-index:2}
+#back{top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;padding:2px 12px;border-radius:99px}
+#pn{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);left:8px;background:var(--card);padding:0 10px;border-radius:99px}
+#pn:empty{display:none}
+#view pre{white-space:pre-wrap;font:inherit}
+[hidden]{display:none!important}
+body::after{content:"CC8D3";position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);direction:ltr;font-weight:800;font-size:min(22vw,130px);color:#fff;opacity:.18;mix-blend-mode:difference;pointer-events:none;z-index:5}
+:root:root:root{color-scheme:dark;--bg:#000;--card:#141414;--ink:#f2f2f2;--mute:#a8a8a8;--line:#333;--accent:#8fce8a;--on:#0f1c12;--hit:#6d5a10}
+</style>
+</head>
+<body>
+<main>
+<h1>مكتبتي</h1>
+<input id="q" type="search" placeholder="ابحث عن ملف أو عنوان أو مصطلح">
+<div class="row">
+<label class="btn p">إضافة ملفات<input id="f" type="file" multiple accept=".pdf,.txt,image/*" hidden></label>
+<button id="tb">إضافة مصطلح</button>
+</div>
+<div id="tf" hidden>
+<input id="tn" placeholder="المصطلح">
+<textarea id="td" rows="3" placeholder="التعريف"></textarea>
+<button class="p" id="ts">حفظ المصطلح</button>
+</div>
+<p id="st" role="status"></p>
+<div id="list"></div>
+</main>
+<div id="view" hidden><button id="back" aria-label="رجوع">✕</button><div id="body"></div><span id="pn"></span></div>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let db,items=[],doc,page,url,asked=null;
+const say=t=>$('st').textContent=t;
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g,'');
+// rebuild lines from the positions of the pieces, right to left for Arabic
+const AR=/[\u0590-\u08FF\uFB1D-\uFEFF]/;
+function lines(items){
+  const rows=[];
+  for(const it of items){if(!it.str.trim())continue;const y=it.transform[5],h=Math.abs(it.transform[3])||it.height||10;
+    let r=rows.find(r=>Math.abs(r.y-y)<h*.5);if(!r)rows.push(r={y,h,a:[]});r.a.push(it)}
+  return rows.sort((a,b)=>b.y-a.y).map(r=>{
+    const rtl=r.a.some(i=>AR.test(i.str));r.a.sort((a,b)=>rtl?b.transform[4]-a.transform[4]:a.transform[4]-b.transform[4]);
+    if(rtl)for(let i=0;i<r.a.length;i++){let j=i;while(j<r.a.length&&!AR.test(r.a[j].str)&&/[a-z0-9]/i.test(r.a[j].str))j++;if(j>i+1)r.a.splice(i,j-i,...r.a.slice(i,j).reverse());i=Math.max(i,j-1)}
+    let out='',prev;
+    for(const i of r.a){if(prev){const L=rtl&&AR.test(i.str+prev.str)?[i,prev]:[prev,i];const gap=Math.abs(L[1].transform[4]-(L[0].transform[4]+L[0].width));if(gap>r.h*.2||/\s$/.test(prev.str)||/^\s/.test(i.str))out+=' '}out+=i.str.trim();prev=i}
+    return out}).join('\n').normalize('NFKC');
+}
+async function read(blob){
+  const d=await pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise,pages=[];
+  for(let i=1;i<=d.numPages;i++)pages.push(lines((await(await d.getPage(i)).getTextContent()).items));
+  return pages;
+}
+const req=(mode,fn)=>new Promise((ok,no)=>{const t=db.transaction('i',mode),r=fn(t.objectStore('i'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+async function load(){items=await req('readonly',s=>s.getAll());render()}
+// re-read PDFs saved by the older text reader
+async function upgrade(){
+  for(const it of items.filter(i=>i.kind==='pdf'&&i.v!==2)){
+    say('جارٍ تحسين قراءة '+it.name+'…');
+    try{it.pages=await read(it.blob);it.v=2;await req('readwrite',s=>s.put(it));say('تم تحسين البحث.');render()}catch(e){say('تعذّرت إعادة قراءة '+it.name)}
+  }
+}
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text||'';parent&&parent.append(e);return e}
+function snippet(box,text,q){
+  // map each normalized character back to its original position
+  let n='',map=[];for(let i=0;i<text.length;i++){const c=norm(text[i]);for(const x of c){n+=x;map.push(i)}}
+  const k=n.indexOf(q);if(k<0)return false;
+  const a=map[k],b=map[k+q.length-1]+1,p=el('p','',box);
+  p.append(text.slice(Math.max(0,a-40),a));el('mark',text.slice(a,b),p);p.append(text.slice(b,b+60));return true;
+}
+function render(){
+  const q=norm($('q').value.trim()),L=$('list');L.textContent='';
+  // title matches come first, then matches inside the file; newest first within each group
+  const top=it=>q&&norm(it.name).includes(q)?1:0;
+  for(const it of [...items].reverse().sort((a,b)=>top(b)-top(a))){
+    const a=document.createElement('article');el('strong',it.name,a);
+    const hits=[];
+    if(q){it.pages.forEach((t,i)=>{if(norm(t).includes(q))hits.push(i)});
+      if(!hits.length&&!norm(it.name).includes(q))continue;
+      hits.slice(0,3).forEach(i=>{snippet(a,it.pages[i],q);if(it.blob){const b=el('button','فتح صفحة '+(i+1),a);b.onclick=()=>open(it,i+1)}});
+      if(hits.length>3)el('p','وفي '+(hits.length-3)+' صفحات أخرى',a);
+    }else if(!it.blob)el('p',it.pages[0],a);
+    const r=el('div','',a);
+    if(it.blob)el('button','فتح',r).onclick=()=>open(it,1);
+    const d=el('button','حذف',r);
+    d.onclick=async()=>{if(asked!==d){asked=d;d.textContent='اضغط مرة أخرى للحذف';return}
+      try{await req('readwrite',s=>s.delete(it.id));await load()}catch(e){say('تعذّر الحذف.')}};
+    L.append(a);
+  }
+  if(!L.children.length)el('p',q?'لا توجد نتائج. جرّب كلمة أقصر.':'المكتبة فارغة. أضف أول ملف أو مصطلح.',L);
+}
+async function open(it,p){
+  $('view').hidden=false;zoom(1);$('body').textContent='';$('pn').textContent='';
+  doc=null;
+  try{
+    if(it.kind==='pdf'){doc=await pdfjsLib.getDocument({data:await it.blob.arrayBuffer(),isEvalSupported:false}).promise;draw(p)}
+    else if(it.kind==='img'){url=URL.createObjectURL(it.blob);el('img','',$('body')).src=url}
+    else el('pre',it.pages[0],$('body'));
+  }catch(e){el('p','تعذّر فتح الملف.',$('body'))}
+}
+let turn=0;
+async function draw(p,keep){
+  page=Math.min(Math.max(p,1),doc.numPages);const mine=++turn;
+  const pg=await doc.getPage(page),b=pg.getViewport({scale:1});
+  // sharpness follows the zoom level, capped so phones don't run out of canvas memory
+  const s=Math.min($('body').clientWidth*(devicePixelRatio||1)*z/b.width,Math.sqrt(12e6/(b.width*b.height)));
+  const v=pg.getViewport({scale:s}),c=document.createElement('canvas');
+  c.width=v.width;c.height=v.height;
+  await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+  if(mine!==turn)return;
+  $('body').replaceChildren(c);$('pn').textContent=page+' / '+doc.numPages;if(!keep)$('view').scrollTop=0;
+}
+let z=1;
+function zoom(v){z=Math.min(Math.max(v,1),4);$('view').style.setProperty('--z',z)}
+let pinch=null;
+const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+$('view').addEventListener('touchstart',e=>{if(e.touches.length===2)pinch={d:gap(e.touches),z}},{passive:true});
+$('view').addEventListener('touchmove',e=>{
+  const el=$('body').firstElementChild;if(!pinch||e.touches.length!==2||!el)return;e.preventDefault();
+  const t=e.touches,x=(t[0].clientX+t[1].clientX)/2,y=(t[0].clientY+t[1].clientY)/2;
+  const a=el.getBoundingClientRect(),fx=(x-a.left)/a.width,fy=(y-a.top)/a.height;
+  zoom(pinch.z*gap(t)/pinch.d);
+  const n=el.getBoundingClientRect();$('view').scrollLeft+=n.left+fx*n.width-x;$('view').scrollTop+=n.top+fy*n.height-y;
+},{passive:false});
+const done=e=>{if(pinch&&e.touches.length<2){pinch=null;if(doc)draw(page,true)}};
+$('view').addEventListener('touchend',done);$('view').addEventListener('touchcancel',done);
+$('body').onclick=e=>{if(!doc)return;const x=e.clientX/innerWidth;if(x<.35)draw(page+1);else if(x>.65)draw(page-1)};
+$('back').onclick=()=>{$('view').hidden=true;if(url)URL.revokeObjectURL(url);url=null};
+let wide=innerWidth;
+addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(doc&&!$('view').hidden){zoom(1);draw(page)}});
+$('q').oninput=render;
+$('tb').onclick=()=>$('tf').hidden=!$('tf').hidden;
+$('ts').onclick=async()=>{
+  const n=$('tn').value.trim(),d=$('td').value.trim();if(!n)return say('اكتب المصطلح أولاً.');
+  try{await req('readwrite',s=>s.add({name:n,kind:'term',pages:[d]}));$('tn').value=$('td').value='';$('tf').hidden=true;say('تم حفظ المصطلح.');await load()}catch(e){say('تعذّر الحفظ.')}
+};
+async function add(files){
+  let ok=0,bad=[],scan=0;
+  for(const f of files){
+    say('جارٍ إضافة '+f.name+'…');
+    try{
+      let kind='txt',pages=[''];
+      if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
+        kind='pdf';pages=await read(f);
+        if(!pages.join('').trim())scan++;
+      }else if(f.type.startsWith('image/'))kind='img';
+      else pages=[await f.text()];
+      await req('readwrite',s=>s.add({name:f.name,kind,pages,blob:f,v:2}));ok++;
+    }catch(x){bad.push(f.name)}
+  }
+  say('أُضيف '+ok+'.'+(scan?' بعض ملفات PDF صور ممسوحة، فيُبحث باسمها فقط.':'')+(bad.length?' تعذّرت إضافة: '+bad.join('، '):''));
+  await load();
+}
+$('f').onchange=async e=>{await add([...e.target.files]);e.target.value=''};
+// files sent from the Android share menu wait in a cache until they are added
+async function shared(){
+  const c=await caches.open('shared-files');
+  for(const k of await c.keys()){const r=await c.match(k);await add([new File([await r.blob()],decodeURIComponent(r.headers.get('x-name')),{type:r.headers.get('content-type')})]);await c.delete(k)}
+}
+const o=indexedDB.open('maktabati',1);
+o.onupgradeneeded=()=>o.result.createObjectStore('i',{keyPath:'id',autoIncrement:true});
+o.onsuccess=()=>{db=o.result;load().then(upgrade).then(shared);try{navigator.storage.persist()}catch(e){}};
+o.onerror=()=>say('المتصفح يمنع الحفظ. افتح الصفحة خارج وضع التصفح الخفي.');
+</script>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>say('جاهز للعمل بدون إنترنت.')).catch(()=>say('لم يكتمل التجهيز. اتصل بالإنترنت وأعد فتح التطبيق.'))}
+</script>
+</body>
+</html>
