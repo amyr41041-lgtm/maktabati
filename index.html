@@ -100,17 +100,21 @@ function snippet(box,text,q){
 function render(){
   const q=norm($('q').value.trim()),L=$('list');L.textContent='';
   // title matches come first, then matches inside the file; newest first within each group
-  const top=it=>q&&norm(it.name).includes(q)?1:0;
+  const named=it=>norm(it.name).includes(q)||norm(it.title||'').includes(q);
+  const top=it=>q&&named(it)?1:0;
   for(const it of [...items].reverse().sort((a,b)=>top(b)-top(a))){
-    const a=document.createElement('article');el('strong',it.name,a);
+    const a=document.createElement('article');el('strong',it.title||it.name,a);if(it.title)el('p',it.name,a);
     const hits=[];
     if(q){it.pages.forEach((t,i)=>{if(norm(t).includes(q))hits.push(i)});
-      if(!hits.length&&!norm(it.name).includes(q))continue;
+      if(!hits.length&&!named(it))continue;
       hits.slice(0,3).forEach(i=>{snippet(a,it.pages[i],q);if(it.blob){const b=el('button','فتح صفحة '+(i+1),a);b.onclick=()=>open(it,i+1)}});
       if(hits.length>3)el('p','وفي '+(hits.length-3)+' صفحات أخرى',a);
     }else if(!it.blob)el('p',it.pages[0],a);
     const r=el('div','',a);
     if(it.blob)el('button','فتح',r).onclick=()=>open(it,1);
+    const tt=el('button',it.title?'تعديل العنوان':'إضافة عنوان',r);
+    tt.onclick=async()=>{const v=prompt('عنوان الملف',it.title||'');if(v===null)return;
+      try{await req('readwrite',s=>s.put({...it,title:v.trim()}));await load()}catch(e){say('تعذّر حفظ العنوان.')}};
     const d=el('button','حذف',r);
     d.onclick=async()=>{if(asked!==d){asked=d;d.textContent='اضغط مرة أخرى للحذف';return}
       try{await req('readwrite',s=>s.delete(it.id));await load()}catch(e){say('تعذّر الحذف.')}};
@@ -163,11 +167,13 @@ $('ts').onclick=async()=>{
   const n=$('tn').value.trim(),d=$('td').value.trim();if(!n)return say('اكتب المصطلح أولاً.');
   try{await req('readwrite',s=>s.add({name:n,kind:'term',pages:[d]}));$('tn').value=$('td').value='';$('tf').hidden=true;say('تم حفظ المصطلح.');await load()}catch(e){say('تعذّر الحفظ.')}
 };
-async function add(files){
+const add=files=>navigator.locks.request('add',()=>addNow(files));
+async function addNow(files){
   let ok=0,bad=[],scan=0;
   for(const f of files){
     say('جارٍ إضافة '+f.name+'…');
     try{
+      if((await req('readonly',s=>s.getAll())).some(i=>i.name===f.name&&i.blob&&i.blob.size===f.size))continue;
       let kind='txt',pages=[''];
       if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
         kind='pdf';pages=await read(f);
@@ -182,7 +188,8 @@ async function add(files){
 }
 $('f').onchange=async e=>{await add([...e.target.files]);e.target.value=''};
 // files sent from the Android share menu wait in a cache until they are added
-async function shared(){
+const shared=()=>navigator.locks.request('shared',sharedNow);
+async function sharedNow(){
   const c=await caches.open('shared-files');
   for(const k of await c.keys()){const r=await c.match(k);await add([new File([await r.blob()],decodeURIComponent(r.headers.get('x-name')),{type:r.headers.get('content-type')})]);await c.delete(k)}
 }
