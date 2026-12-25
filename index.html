@@ -15,7 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tajawal,Tahoma,sans-serif}
 main{max-width:640px;margin:auto;padding:16px}
 h1{margin:0 0 8px;font-weight:800;font-size:28px}
-input,textarea,button,.btn{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px}
+select,input,textarea,button,.btn{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px}
 input,textarea{width:100%;margin-bottom:8px}
 button,.btn{cursor:pointer;display:inline-block}
 .p{background:var(--accent);color:var(--on);border-color:var(--accent)}
@@ -51,6 +51,7 @@ body::after{content:"CC8D3";position:fixed;top:50%;left:50%;transform:translate(
 <textarea id="td" rows="3" placeholder="التعريف"></textarea>
 <button class="p" id="ts">حفظ المصطلح</button>
 </div>
+<div class="row" id="secs"></div>
 <p id="st" role="status"></p>
 <div id="list"></div>
 </main>
@@ -97,12 +98,26 @@ function snippet(box,text,q){
   const a=map[k],b=map[k+q.length-1]+1,p=el('p','',box);
   p.append(text.slice(Math.max(0,a-40),a));el('mark',text.slice(a,b),p);p.append(text.slice(b,b+60));return true;
 }
+let secs=[],cur='';
+try{secs=JSON.parse(localStorage.getItem('secs'))||[]}catch(e){}
+const keep=()=>{try{localStorage.setItem('secs',JSON.stringify(secs))}catch(e){say('تعذّر حفظ الأقسام.')}};
+function bar(){
+  const B=$('secs');B.textContent='';
+  for(const s of ['',...secs]){const b=el('button',s||'الكل',B);if(s===cur)b.className='p';b.onclick=()=>{cur=s;render()}}
+  el('button','+ قسم',B).onclick=()=>{const n=(prompt('اسم القسم')||'').trim();if(!n)return;if(!secs.includes(n))secs.push(n);keep();cur=n;render()};
+  if(cur)el('button','حذف القسم',B).onclick=async()=>{
+    if(!confirm('حذف قسم «'+cur+'»؟ تبقى ملفاته في «الكل».'))return;
+    for(const it of items.filter(i=>i.sec===cur))await req('readwrite',s=>s.put({...it,sec:''}));
+    secs=secs.filter(s=>s!==cur);keep();cur='';await load()};
+}
 function render(){
+  bar();
   const q=norm($('q').value.trim()),L=$('list');L.textContent='';
   // title matches come first, then matches inside the file; newest first within each group
   const named=it=>norm(it.name).includes(q)||norm(it.title||'').includes(q);
   const top=it=>q&&named(it)?1:0;
   for(const it of [...items].reverse().sort((a,b)=>top(b)-top(a))){
+    if(cur&&it.sec!==cur)continue;
     const a=document.createElement('article');el('strong',it.title||it.name,a);if(it.title)el('p',it.name,a);
     const hits=[];
     if(q){it.pages.forEach((t,i)=>{if(norm(t).includes(q))hits.push(i)});
@@ -115,6 +130,9 @@ function render(){
     const tt=el('button',it.title?'تعديل العنوان':'إضافة عنوان',r);
     tt.onclick=async()=>{const v=prompt('عنوان الملف',it.title||'');if(v===null)return;
       try{await req('readwrite',s=>s.put({...it,title:v.trim()}));await load()}catch(e){say('تعذّر حفظ العنوان.')}};
+    if(secs.length){const m=el('select','',r);
+      for(const s of ['',...secs]){const o=el('option',s||'بدون قسم',m);o.value=s}
+      m.value=it.sec||'';m.onchange=async()=>{try{await req('readwrite',s=>s.put({...it,sec:m.value}));await load()}catch(e){say('تعذّر النقل.')}}}
     const d=el('button','حذف',r);
     d.onclick=async()=>{if(asked!==d){asked=d;d.textContent='اضغط مرة أخرى للحذف';return}
       try{await req('readwrite',s=>s.delete(it.id));await load()}catch(e){say('تعذّر الحذف.')}};
@@ -165,7 +183,7 @@ $('q').oninput=render;
 $('tb').onclick=()=>$('tf').hidden=!$('tf').hidden;
 $('ts').onclick=async()=>{
   const n=$('tn').value.trim(),d=$('td').value.trim();if(!n)return say('اكتب المصطلح أولاً.');
-  try{await req('readwrite',s=>s.add({name:n,kind:'term',pages:[d]}));$('tn').value=$('td').value='';$('tf').hidden=true;say('تم حفظ المصطلح.');await load()}catch(e){say('تعذّر الحفظ.')}
+  try{await req('readwrite',s=>s.add({name:n,kind:'term',pages:[d],sec:cur}));$('tn').value=$('td').value='';$('tf').hidden=true;say('تم حفظ المصطلح.');await load()}catch(e){say('تعذّر الحفظ.')}
 };
 const add=files=>navigator.locks.request('add',()=>addNow(files));
 async function addNow(files){
@@ -180,7 +198,7 @@ async function addNow(files){
         if(!pages.join('').trim())scan++;
       }else if(f.type.startsWith('image/'))kind='img';
       else pages=[await f.text()];
-      await req('readwrite',s=>s.add({name:f.name,kind,pages,blob:f,v:2}));ok++;
+      await req('readwrite',s=>s.add({name:f.name,kind,pages,blob:f,v:2,sec:cur}));ok++;
     }catch(x){bad.push(f.name)}
   }
   say('أُضيف '+ok+'.'+(scan?' بعض ملفات PDF صور ممسوحة، فيُبحث باسمها فقط.':'')+(bad.length?' تعذّرت إضافة: '+bad.join('، '):''));
