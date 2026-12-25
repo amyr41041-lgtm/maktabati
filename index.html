@@ -36,25 +36,37 @@ mark{background:var(--hit);color:var(--ink)}
 [hidden]{display:none!important}
 body::after{content:"CC8D3";position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);direction:ltr;font-weight:800;font-size:min(22vw,130px);color:#fff;opacity:.18;mix-blend-mode:difference;pointer-events:none;z-index:5}
 :root:root:root{color-scheme:dark;--bg:#000;--card:#141414;--ink:#f2f2f2;--mute:#a8a8a8;--line:#333;--accent:#8fce8a;--on:#0f1c12;--hit:#6d5a10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+.top{display:flex;justify-content:space-between;align-items:center}
+#secs{display:flex;gap:8px;overflow-x:auto;white-space:nowrap}
+#secs button{flex:none;border-radius:99px;padding:4px 16px}
+main{padding-bottom:110px}
+article{border-radius:12px;padding:14px;margin-bottom:12px}
+article.on{outline:3px solid var(--accent)}
+nav{position:fixed;inset-inline:0;bottom:0;z-index:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;background:var(--card);border-top:1px solid var(--line);padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#dock .btn,#dock button{flex:1;text-align:center}
+#selbar select{width:auto;margin:0;max-width:45vw}
+#view{z-index:4}
 </style>
 </head>
 <body>
-<main>
-<h1>مكتبتي</h1>
+<header><div class="top"><h1>مكتبتي</h1><button id="sel">تحديد</button></div>
 <input id="q" type="search" placeholder="ابحث عن ملف أو عنوان أو مصطلح">
-<div class="row">
-<label class="btn p">إضافة ملفات<input id="f" type="file" multiple accept=".pdf,.txt,image/*" hidden></label>
-<button id="tb">إضافة مصطلح</button>
-</div>
+<div id="secs"></div></header>
+<main>
 <div id="tf" hidden>
 <input id="tn" placeholder="المصطلح">
 <textarea id="td" rows="3" placeholder="التعريف"></textarea>
 <button class="p" id="ts">حفظ المصطلح</button>
 </div>
-<div class="row" id="secs"></div>
 <p id="st" role="status"></p>
 <div id="list"></div>
 </main>
+<nav id="dock">
+<label class="btn p">+ إضافة ملفات<input id="f" type="file" multiple accept=".pdf,.txt,image/*" hidden></label>
+<button id="tb">+ مصطلح</button>
+</nav>
+<nav id="selbar" hidden><span id="cnt"></span><button id="all">تحديد الكل</button><select id="to" aria-label="القسم"></select><button id="mv" class="p">نقل</button><button id="no">إلغاء</button></nav>
 <div id="view" hidden><button id="back" aria-label="رجوع">✕</button><div id="body"></div><span id="pn"></span></div>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -110,8 +122,25 @@ function bar(){
     for(const it of items.filter(i=>i.sec===cur))await req('readwrite',s=>s.put({...it,sec:''}));
     secs=secs.filter(s=>s!==cur);keep();cur='';await load()};
 }
+let picking=false;const picked=new Set();
+function selbar(){
+  $('dock').hidden=picking;$('selbar').hidden=!picking;$('cnt').textContent='المحدد: '+picked.size;
+  const t=$('to'),v=t.value;t.textContent='';
+  for(const s of ['',...secs]){const o=el('option',s||'بدون قسم',t);o.value=s}
+  t.value=secs.includes(v)?v:(secs[0]||'');
+}
+const stop=()=>{picking=false;picked.clear();render()};
+$('sel').onclick=()=>{if(picking)return stop();if(!secs.length)return say('أضف قسماً أولاً بزر «+ قسم».');picking=true;$('tf').hidden=true;say('المس الملفات التي تريد نقلها.');render()};
+$('no').onclick=()=>{say('');stop()};
+$('all').onclick=()=>{document.querySelectorAll('#list article').forEach(a=>picked.add(+a.dataset.id));document.querySelectorAll('#list article').forEach(a=>a.classList.add('on'));selbar()};
+$('mv').onclick=async()=>{
+  if(!picked.size)return say('حدّد ملفاً أولاً.');
+  const sec=$('to').value,n=picked.size;
+  try{for(const it of items.filter(i=>picked.has(i.id)))await req('readwrite',s=>s.put({...it,sec}));
+    items=await req('readonly',s=>s.getAll());stop();say('تم نقل '+n+' إلى '+(sec||'بدون قسم')+'.')}catch(e){say('تعذّر النقل.')}
+};
 function render(){
-  bar();
+  bar();selbar();
   const q=norm($('q').value.trim()),L=$('list');L.textContent='';
   // title matches come first, then matches inside the file; newest first within each group
   const named=it=>norm(it.name).includes(q)||norm(it.title||'').includes(q);
@@ -136,6 +165,9 @@ function render(){
     const d=el('button','حذف',r);
     d.onclick=async()=>{if(asked!==d){asked=d;d.textContent='اضغط مرة أخرى للحذف';return}
       try{await req('readwrite',s=>s.delete(it.id));await load()}catch(e){say('تعذّر الحذف.')}};
+    a.dataset.id=it.id;
+    if(picking){a.classList.toggle('on',picked.has(it.id));
+      a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();picked.has(it.id)?picked.delete(it.id):picked.add(it.id);a.classList.toggle('on');selbar()},true)}
     L.append(a);
   }
   if(!L.children.length)el('p',q?'لا توجد نتائج. جرّب كلمة أقصر.':'المكتبة فارغة. أضف أول ملف أو مصطلح.',L);
