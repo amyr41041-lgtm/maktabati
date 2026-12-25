@@ -6,7 +6,7 @@
 <title>مكتبتي</title>
 <meta name="claude:search" content="مكتبة شخصية على الهاتف لحفظ ملفات PDF والصور والملفات النصية والمصطلحات. يبحث المستخدم في أسماء الملفات ونصوصها وعناوينها ويفتح الصفحة المطابقة. واجهة عربية.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b1426">
 <style>
 :root{color-scheme:light;--bg:#eef2ea;--card:#fff;--ink:#17261b;--mute:#596b5c;--line:#cdd8c8;--accent:#2f6b3a;--on:#fff;--hit:#f6dd7a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101a13;--card:#19261d;--ink:#e6eee3;--mute:#9db09f;--line:#2f4235;--accent:#8fce8a;--on:#0f1c12;--hit:#6d5a10}}
@@ -35,7 +35,7 @@ mark{background:var(--hit);color:var(--ink)}
 #view pre{white-space:pre-wrap;font:inherit}
 [hidden]{display:none!important}
 body::after{content:"CC8D3";position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);direction:ltr;font-weight:800;font-size:min(22vw,130px);color:#fff;opacity:.18;mix-blend-mode:difference;pointer-events:none;z-index:5}
-:root:root:root{color-scheme:dark;--bg:#000;--card:#141414;--ink:#f2f2f2;--mute:#a8a8a8;--line:#333;--accent:#8fce8a;--on:#0f1c12;--hit:#6d5a10}
+:root:root:root{color-scheme:dark;--bg:#0b1426;--card:#15233f;--ink:#e8efff;--mute:#9fb0d0;--line:#2a3f68;--accent:#4da3ff;--on:#04101f;--hit:#7a5c10}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
 .top{display:flex;justify-content:space-between;align-items:center}
 #secs{display:flex;gap:8px;overflow-x:auto;white-space:nowrap}
@@ -47,6 +47,20 @@ nav{position:fixed;inset-inline:0;bottom:0;z-index:3;display:flex;gap:8px;flex-w
 #dock .btn,#dock button{flex:1;text-align:center}
 #selbar select{width:auto;margin:0;max-width:45vw}
 #view{z-index:4}
+article{border:1px solid #4da3ff55;border-inline-start:4px solid var(--accent);border-radius:14px}
+#secs button{border-radius:8px}
+button,.btn{border-radius:99px}
+#sel,#dock .btn,#dock button,#secs button{background:#fff;color:#0b1426;border-color:#fff}
+#secs button.p{background:#7dd3fc;color:#04101f;border-color:#7dd3fc}
+#q{background:#fff;color:#0b1426;border-color:#7dd3fc;border-radius:99px}
+#q::placeholder{color:#52617d}
+article{position:relative;background:var(--card);border:0;border-inline-start:4px solid #7dd3fc;border-radius:18px;padding:12px 52px 12px 40px;padding-inline:64px 40px;min-height:72px}
+article::before{content:attr(data-k);position:absolute;inset-inline-start:10px;top:14px;width:44px;height:44px;border-radius:12px;background:#7dd3fc;color:#04101f;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}
+article .more{position:absolute;inset-inline-end:4px;top:8px;margin:0;border:0;background:none;color:#7dd3fc;font-size:22px}
+article>div{display:none}
+article.open>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+article>div select{width:auto;margin:0;padding:2px 8px}
+#dock{margin:0 8px 8px;border:0;border-radius:99px}
 </style>
 </head>
 <body>
@@ -166,6 +180,9 @@ function render(){
     d.onclick=async()=>{if(asked!==d){asked=d;d.textContent='اضغط مرة أخرى للحذف';return}
       try{await req('readwrite',s=>s.delete(it.id));await load()}catch(e){say('تعذّر الحذف.')}};
     a.dataset.id=it.id;
+    a.dataset.k=it.kind==='pdf'?'PDF':it.kind==='img'?'صورة':it.kind==='term'?'مصطلح':'نص';
+    const more=el('button','⋮',a);more.className='more';more.setAttribute('aria-label','خيارات');more.onclick=()=>a.classList.toggle('open');
+    a.addEventListener('click',e=>{if(it.blob&&!e.target.closest('button,select'))open(it,1)});
     if(picking){a.classList.toggle('on',picked.has(it.id));
       a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();picked.has(it.id)?picked.delete(it.id):picked.add(it.id);a.classList.toggle('on');selbar()},true)}
     L.append(a);
