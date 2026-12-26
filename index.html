@@ -88,6 +88,14 @@ a.btn{text-decoration:none}
 #where{margin-bottom:10px;border-color:#7dd3fc}
 #tabs{margin:0 8px 8px;border-radius:99px;border:0;flex-wrap:nowrap}
 #tabs button{flex:1;padding:8px 4px}
+article{min-height:0;padding-block:6px;padding-inline:54px 34px;margin-bottom:6px;border-radius:30px;border-width:1px;line-height:1.4}
+article strong{font-size:14px}
+article>p{margin:0;font-size:12px}
+article:not(.note)>strong,article:not(.note)>strong+p{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+article::before{width:34px;height:34px;top:50%;transform:translateY(-50%);inset-inline-start:10px;font-size:10px}
+article.open::before{top:10px;transform:none}
+article .more{top:2px;padding:4px 10px;font-size:20px}
+article{min-height:54px;display:flex;flex-direction:column;justify-content:center}
 </style>
 </head>
 <body>
