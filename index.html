@@ -63,6 +63,19 @@ article>div select{width:auto;margin:0;padding:2px 8px}
 #dock{margin:0 8px 8px;border:0;border-radius:99px}
 #view{display:flex;flex-direction:column}
 #body{margin:auto 0;flex:none;width:100%}
+#secs button{border-radius:99px}
+article{border-radius:44px;border-inline-start:0;border:1.5px solid #7dd3fc;padding-inline:70px 44px}
+article::before{border-radius:50%;inset-inline-start:14px}
+article .more{inset-inline-end:10px}
+#view .page{position:relative;width:calc(var(--z,1)*100%)}
+#view .page canvas{width:100%}
+#view .page .ink{position:absolute;inset:0;height:100%}
+#view.drawing .ink{touch-action:none}
+#pen{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:2;padding:4px 12px}
+#tools{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:8px;z-index:2;display:flex;gap:8px;align-items:center;background:var(--card);border-radius:99px;padding:6px 10px}
+#tools button{min-width:36px;height:36px;padding:0 10px;border-radius:99px}
+#tools button.on{outline:3px solid #fff}
+#secs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -79,11 +92,11 @@ article>div select{width:auto;margin:0;padding:2px 8px}
 <div id="list"></div>
 </main>
 <nav id="dock">
-<label class="btn p">+ إضافة ملفات<input id="f" type="file" multiple accept=".pdf,.txt,image/*" hidden></label>
+<label class="btn p">+ إضافة ملفات<input id="f" type="file" multiple hidden></label>
 <button id="tb">+ مصطلح</button>
 </nav>
 <nav id="selbar" hidden><span id="cnt"></span><button id="all">تحديد الكل</button><select id="to" aria-label="القسم"></select><button id="mv" class="p">نقل</button><button id="no">إلغاء</button></nav>
-<div id="view" hidden><button id="back" aria-label="رجوع">✕</button><div id="body"></div><span id="pn"></span></div>
+<div id="view" hidden><button id="back" aria-label="رجوع">✕</button><div id="body"></div><button id="pen" aria-label="قلم التظليل">✏️</button><div id="tools" hidden></div><span id="pn"></span></div>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -129,14 +142,17 @@ function snippet(box,text,q){
 let secs=[],cur='';
 try{secs=JSON.parse(localStorage.getItem('secs'))||[]}catch(e){}
 const keep=()=>{try{localStorage.setItem('secs',JSON.stringify(secs))}catch(e){say('تعذّر حفظ الأقسام.')}};
+// long press on a section asks to delete it
+async function removeSec(name){
+  if(!confirm('حذف قسم «'+name+'»؟ تبقى ملفاته في «الكل».'))return;
+  for(const it of items.filter(i=>i.sec===name)){it.sec='';await req('readwrite',s=>s.put(it))}
+  secs=secs.filter(s=>s!==name);keep();if(cur===name)cur='';await load();
+}
 function bar(){
   const B=$('secs');B.textContent='';
-  for(const s of ['',...secs]){const b=el('button',s||'الكل',B);if(s===cur)b.className='p';b.onclick=()=>{cur=s;render()}}
+  for(const s of ['',...secs]){const b=el('button',s||'الكل',B);if(s===cur)b.className='p';b.onclick=()=>{cur=s;render()};
+    if(s)b.oncontextmenu=e=>{e.preventDefault();removeSec(s)}}
   el('button','+ قسم',B).onclick=()=>{const n=(prompt('اسم القسم')||'').trim();if(!n)return;if(!secs.includes(n))secs.push(n);keep();cur=n;render()};
-  if(cur)el('button','حذف القسم',B).onclick=async()=>{
-    if(!confirm('حذف قسم «'+cur+'»؟ تبقى ملفاته في «الكل».'))return;
-    for(const it of items.filter(i=>i.sec===cur))await req('readwrite',s=>s.put({...it,sec:''}));
-    secs=secs.filter(s=>s!==cur);keep();cur='';await load()};
 }
 let picking=false;const picked=new Set();
 function selbar(){
@@ -192,7 +208,7 @@ function render(){
   if(!L.children.length)el('p',q?'لا توجد نتائج. جرّب كلمة أقصر.':'المكتبة فارغة. أضف أول ملف أو مصطلح.',L);
 }
 async function open(it,p){
-  $('view').hidden=false;zoom(1);$('body').textContent='';$('pn').textContent='';
+  $('view').hidden=false;zoom(1);curIt=it;pen=false;ink=null;tools();$('pen').hidden=it.kind!=='pdf';$('body').textContent='';$('pn').textContent='';
   doc=null;
   try{
     if(it.kind==='pdf'){doc=await pdfjsLib.getDocument({data:await it.blob.arrayBuffer(),isEvalSupported:false}).promise;draw(p)}
@@ -210,9 +226,50 @@ async function draw(p,keep){
   c.width=v.width;c.height=v.height;
   await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
   if(mine!==turn)return;
-  $('body').replaceChildren(c);$('pn').textContent=page+' / '+doc.numPages;if(!keep)$('view').scrollTop=0;
+  $('body').replaceChildren(sheet(c));remember();$('pn').textContent=page+' / '+doc.numPages;if(!keep)$('view').scrollTop=0;
 }
 let z=1;
+// highlighter: strokes are stored per page as fractions of the page width
+let curIt=null,pen=false,color='#ffe600',ink=null;
+const COLORS=['#ffe600','#4cff6a','#ff5fb0'];
+const strokes=()=>((curIt.marks=curIt.marks||{})[page]=curIt.marks[page]||[]);
+function paint(){
+  if(!ink)return;const g=ink.getContext('2d'),W=ink.width;g.clearRect(0,0,W,ink.height);
+  g.lineCap=g.lineJoin='round';g.lineWidth=W*.028;g.globalAlpha=.38;
+  for(const s of (curIt.marks&&curIt.marks[page])||[]){g.strokeStyle=s.c;g.beginPath();g.moveTo(s.p[0]*W,s.p[1]*W);for(let i=0;i<s.p.length;i+=2)g.lineTo(s.p[i]*W+.01,s.p[i+1]*W);g.stroke()}
+}
+const saveMarks=()=>req('readwrite',s=>s.put(curIt)).catch(()=>say('تعذّر حفظ التلوين.'));
+function sheet(c){
+  const box=document.createElement('div');box.className='page';
+  ink=document.createElement('canvas');ink.className='ink';const k=Math.min(1,1400/c.width);ink.width=c.width*k;ink.height=c.height*k;
+  box.append(c,ink);let live=null,erasing=false;
+  const at=e=>{const r=ink.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.width]};
+  const erase=([x,y])=>{const a=strokes(),n=a.length;curIt.marks[page]=a.filter(s=>{for(let i=0;i<s.p.length;i+=2)if(Math.hypot(s.p[i]-x,s.p[i+1]-y)<.025)return false;return true});if(curIt.marks[page].length!==n)paint()};
+  ink.onpointerdown=e=>{if(!pen)return;if(!e.isPrimary){if(live){strokes().pop();live=null;paint()}erasing=false;return}
+    ink.setPointerCapture(e.pointerId);if(color==='erase'){erasing=true;erase(at(e))}else{live={c:color,p:at(e)};strokes().push(live);paint()}};
+  ink.onpointermove=e=>{if(!e.isPrimary)return;if(live){live.p.push(...at(e));paint()}else if(erasing)erase(at(e))};
+  ink.onpointerup=ink.onpointercancel=()=>{if(live||erasing)saveMarks();live=null;erasing=false};
+  paint();return box;
+}
+function tools(){
+  $('pen').classList.toggle('p',pen);$('view').classList.toggle('drawing',pen);
+  const T=$('tools');T.hidden=!pen;T.textContent='';
+  for(const c of COLORS){const b=el('button','',T);b.style.background=c;b.setAttribute('aria-label','لون');if(c===color)b.className='on';b.onclick=()=>{color=c;tools()}}
+  const x=el('button','ممحاة',T);if(color==='erase')x.className='on';x.onclick=()=>{color='erase';tools()};
+  el('button','تراجع',T).onclick=()=>{strokes().pop();paint();saveMarks()};
+}
+$('pen').onclick=()=>{pen=!pen;tools()};
+// remember where the person was
+function remember(){
+  try{localStorage.setItem('last',JSON.stringify({id:$('view').hidden||!curIt?null:curIt.id,page,sec:cur,q:$('q').value,y:scrollY}))}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')remember()});
+addEventListener('pagehide',remember);
+function restore(){
+  let s;try{s=JSON.parse(localStorage.getItem('last'))}catch(e){}
+  if(!s)return;cur=secs.includes(s.sec)?s.sec:'';$('q').value=s.q||'';render();scrollTo(0,s.y||0);
+  const it=items.find(i=>i.id===s.id);if(it)open(it,s.page||1);
+}
 function zoom(v){z=Math.min(Math.max(v,1),4);$('view').style.setProperty('--z',z)}
 let pinch=null;
 const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -226,8 +283,8 @@ $('view').addEventListener('touchmove',e=>{
 },{passive:false});
 const done=e=>{if(pinch&&e.touches.length<2){pinch=null;if(doc)draw(page,true)}};
 $('view').addEventListener('touchend',done);$('view').addEventListener('touchcancel',done);
-$('body').onclick=e=>{if(!doc)return;const x=e.clientX/innerWidth;if(x<.35)draw(page+1);else if(x>.65)draw(page-1)};
-$('back').onclick=()=>{$('view').hidden=true;if(url)URL.revokeObjectURL(url);url=null};
+$('body').onclick=e=>{if(!doc||pen)return;const x=e.clientX/innerWidth;if(x<.35)draw(page+1);else if(x>.65)draw(page-1)};
+$('back').onclick=()=>{$('view').hidden=true;remember();if(url)URL.revokeObjectURL(url);url=null};
 let wide=innerWidth;
 addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(doc&&!$('view').hidden){zoom(1);draw(page)}});
 $('q').oninput=render;
@@ -243,6 +300,7 @@ async function addNow(files){
     say('جارٍ إضافة '+f.name+'…');
     try{
       if((await req('readonly',s=>s.getAll())).some(i=>i.name===f.name&&i.blob&&i.blob.size===f.size))continue;
+      if(!/\.(pdf|txt|jpe?g|png|webp|gif)$/i.test(f.name)&&!/^(application\/pdf|text\/plain|image\/)/.test(f.type)){bad.push(f.name);continue}
       let kind='txt',pages=[''];
       if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
         kind='pdf';pages=await read(f);
@@ -264,7 +322,7 @@ async function sharedNow(){
 }
 const o=indexedDB.open('maktabati',1);
 o.onupgradeneeded=()=>o.result.createObjectStore('i',{keyPath:'id',autoIncrement:true});
-o.onsuccess=()=>{db=o.result;load().then(upgrade).then(shared);try{navigator.storage.persist()}catch(e){}};
+o.onsuccess=()=>{db=o.result;load().then(restore).then(upgrade).then(shared);try{navigator.storage.persist()}catch(e){}};
 o.onerror=()=>say('المتصفح يمنع الحفظ. افتح الصفحة خارج وضع التصفح الخفي.');
 </script>
 <script>
