@@ -231,12 +231,13 @@ async function draw(p,keep){
 let z=1;
 // highlighter: strokes are stored per page as fractions of the page width
 let curIt=null,pen=false,color='#ffe600',ink=null;
+const undo=[];
 const COLORS=['#ffe600','#4cff6a','#ff5fb0'];
 const strokes=()=>((curIt.marks=curIt.marks||{})[page]=curIt.marks[page]||[]);
 function paint(){
   if(!ink)return;const g=ink.getContext('2d'),W=ink.width;g.clearRect(0,0,W,ink.height);
-  g.lineCap=g.lineJoin='round';g.lineWidth=W*.028;g.globalAlpha=.38;
-  for(const s of (curIt.marks&&curIt.marks[page])||[]){g.strokeStyle=s.c;g.beginPath();g.moveTo(s.p[0]*W,s.p[1]*W);for(let i=0;i<s.p.length;i+=2)g.lineTo(s.p[i]*W+.01,s.p[i+1]*W);g.stroke()}
+  g.lineCap='butt';g.lineJoin='round';g.globalAlpha=.38;
+  for(const s of (curIt.marks&&curIt.marks[page])||[]){g.strokeStyle=s.c;g.lineWidth=W*(s.w||.022);g.beginPath();g.moveTo(s.p[0]*W,s.p[1]*W);for(let i=0;i<s.p.length;i+=2)g.lineTo(s.p[i]*W+.01,s.p[i+1]*W);g.stroke()}
 }
 const saveMarks=()=>req('readwrite',s=>s.put(curIt)).catch(()=>say('تعذّر حفظ التلوين.'));
 function sheet(c){
@@ -244,10 +245,22 @@ function sheet(c){
   ink=document.createElement('canvas');ink.className='ink';const k=Math.min(1,1400/c.width);ink.width=c.width*k;ink.height=c.height*k;
   box.append(c,ink);let live=null,erasing=false;
   const at=e=>{const r=ink.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.width]};
-  const erase=([x,y])=>{const a=strokes(),n=a.length;curIt.marks[page]=a.filter(s=>{for(let i=0;i<s.p.length;i+=2)if(Math.hypot(s.p[i]-x,s.p[i+1]-y)<.025)return false;return true});if(curIt.marks[page].length!==n)paint()};
+  // the eraser cuts out only the part under the finger
+  const erase=([x,y])=>{
+    let changed=false;const out=[];
+    for(const s of strokes()){
+      const runs=[[]];let hit=false;
+      for(let i=0;i<s.p.length-2;i+=2){const [x0,y0,x1,y1]=s.p.slice(i,i+4),n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/.004));
+        for(let k=0;k<=n;k++){const px=x0+(x1-x0)*k/n,py=y0+(y1-y0)*k/n;
+          if(Math.hypot(px-x,py-y)<.022){hit=true;if(runs[runs.length-1].length)runs.push([])}else runs[runs.length-1].push(px,py)}}
+      if(!hit){out.push(s);continue}
+      changed=true;for(const p of runs)if(p.length>=4)out.push({...s,p});
+    }
+    if(changed){curIt.marks[page]=out;paint()}
+  };
   ink.onpointerdown=e=>{if(!pen)return;if(!e.isPrimary){if(live){strokes().pop();live=null;paint()}erasing=false;return}
-    ink.setPointerCapture(e.pointerId);if(color==='erase'){erasing=true;erase(at(e))}else{live={c:color,p:at(e)};strokes().push(live);paint()}};
-  ink.onpointermove=e=>{if(!e.isPrimary)return;if(live){live.p.push(...at(e));paint()}else if(erasing)erase(at(e))};
+    ink.setPointerCapture(e.pointerId);undo.push({id:curIt.id,page,list:strokes().slice()});if(color==='erase'){erasing=true;erase(at(e))}else{live={c:color,w:.022,p:at(e)};strokes().push(live);paint()}};
+  ink.onpointermove=e=>{if(!e.isPrimary)return;if(live){const [x]=at(e);live.p=[live.p[0],live.p[1],x,live.p[1]];const a=strokes();a[a.length-1]=live;paint()}else if(erasing)erase(at(e))};
   ink.onpointerup=ink.onpointercancel=()=>{if(live||erasing)saveMarks();live=null;erasing=false};
   paint();return box;
 }
@@ -256,7 +269,7 @@ function tools(){
   const T=$('tools');T.hidden=!pen;T.textContent='';
   for(const c of COLORS){const b=el('button','',T);b.style.background=c;b.setAttribute('aria-label','لون');if(c===color)b.className='on';b.onclick=()=>{color=c;tools()}}
   const x=el('button','ممحاة',T);if(color==='erase')x.className='on';x.onclick=()=>{color='erase';tools()};
-  el('button','تراجع',T).onclick=()=>{strokes().pop();paint();saveMarks()};
+  el('button','تراجع',T).onclick=()=>{const u=undo[undo.length-1];if(!u||u.id!==curIt.id||u.page!==page)return;undo.pop();curIt.marks[page]=u.list;paint();saveMarks()};
 }
 $('pen').onclick=()=>{pen=!pen;tools()};
 // remember where the person was
