@@ -116,6 +116,11 @@ article.open::after{bottom:auto;top:47px}
 article .more{color:#fff}
 #tabs{background:#0b1f47e6;border:1.5px solid #2f6fd0;box-shadow:0 0 12px #2f7fe066}
 #tabs button.p{background:linear-gradient(#8cc4ff,#3f86e8);border-color:#bfe0ff;box-shadow:0 0 12px #4da3ff}
+article>div.prog,article.open>div.prog{display:flex;align-items:center;gap:8px;margin:6px 0 0;order:1;flex-wrap:nowrap}
+article>div:not(.prog){order:2}
+.prog b{flex:1;height:6px;border-radius:9px;background:#ffffff26;overflow:hidden}
+.prog i{display:block;height:100%}
+.prog small{font-size:11px;color:#d5e2ff;min-width:34px}
 </style>
 </head>
 <body>
@@ -259,7 +264,7 @@ function render(){
   for(const it of [...items].reverse().sort((a,b)=>top(b)-top(a)||(cur===NOTES?(!!a.done-!!b.done)||(a.date||'9').localeCompare(b.date||'9'):0))){
     if(it.kind==='note'){if(cur===NOTES||(!cur&&q)){if(!picking&&(!q||norm(it.name).includes(q)))note(it,L)}continue}
     if(cur&&it.sec!==cur)continue;
-    const a=document.createElement('article');el('strong',it.title||it.name,a);if(it.title)el('p',it.name,a);
+    const a=document.createElement('article');el('strong',it.title||it.name,a);
     const hits=[];
     if(q){it.pages.forEach((t,i)=>{if(norm(t).includes(q))hits.push(i)});
       if(!hits.length&&!named(it))continue;
@@ -284,6 +289,8 @@ function render(){
     if(picking){a.classList.toggle('on',picked.has(it.id));
       a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();picked.has(it.id)?picked.delete(it.id):picked.add(it.id);a.classList.toggle('on');selbar()},true)}
     a.style.setProperty('--img','var(--t'+(it.id%6)+')');
+    if(it.kind==='pdf'){const n=Math.round(Math.min(it.far||0,it.pages.length)/it.pages.length*100)||0,g=el('div','',a);g.className='prog';
+      const i=el('i','',el('b','',g));i.style.width=n+'%';i.style.background=n<34?'#ff6b6b':n<67?'#ffc94d':'#4cd97b';el('small',n+'%',g)}
     L.append(a);
   }
   if(!L.children.length)el('p',q?'لا توجد نتائج. جرّب كلمة أقصر.':'المكتبة فارغة. أضف أول ملف أو مصطلح.',L);
@@ -307,7 +314,7 @@ async function draw(p,keep){
   c.width=v.width;c.height=v.height;
   await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
   if(mine!==turn)return;
-  $('body').replaceChildren(sheet(c));remember();$('pn').textContent=page+' / '+doc.numPages;if(!keep)$('view').scrollTop=0;
+  $('body').replaceChildren(sheet(c));if(page>(curIt.far||0)){curIt.far=page;saveMarks()}remember();$('pn').textContent=page+' / '+doc.numPages;if(!keep)$('view').scrollTop=0;
 }
 let z=1;
 // highlighter: strokes are stored per page as fractions of the page width
@@ -379,7 +386,7 @@ $('view').addEventListener('touchmove',e=>{
 const done=e=>{if(pinch&&e.touches.length<2){pinch=null;if(doc)draw(page,true)}};
 $('view').addEventListener('touchend',done);$('view').addEventListener('touchcancel',done);
 $('body').onclick=e=>{if(!doc||pen)return;const x=e.clientX/innerWidth;if(x<.35)draw(page+1);else if(x>.65)draw(page-1)};
-$('back').onclick=()=>{$('view').hidden=true;remember();if(url)URL.revokeObjectURL(url);url=null};
+$('back').onclick=()=>{$('view').hidden=true;remember();render();if(url)URL.revokeObjectURL(url);url=null};
 let wide=innerWidth;
 addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(doc&&!$('view').hidden){zoom(1);draw(page)}});
 $('q').oninput=()=>{tab='files';render()};
