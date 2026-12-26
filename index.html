@@ -76,25 +76,47 @@ article .more{inset-inline-end:10px}
 #tools button{min-width:36px;height:36px;padding:0 10px;border-radius:99px}
 #tools button.on{outline:3px solid #fff}
 #secs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+article.note>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+article.note>strong{white-space:pre-wrap}
+article.done{opacity:.55}
+article.done>strong{text-decoration:line-through}
+a.btn{text-decoration:none}
+#soon button{display:block;width:100%;margin-bottom:8px;text-align:start;border-color:#7dd3fc}
+#dock:not([hidden]),#secs:not([hidden]){display:flex;flex-direction:column;gap:10px;overflow:visible;white-space:normal}
+#dock{margin:0 0 12px;border:0;background:none;padding:0}
+#dock .btn,#dock button,#secs button{width:100%;text-align:center;padding:14px}
+#where{margin-bottom:10px;border-color:#7dd3fc}
+#tabs{margin:0 8px 8px;border-radius:99px;border:0;flex-wrap:nowrap}
+#tabs button{flex:1;padding:8px 4px}
 </style>
 </head>
 <body>
 <header><div class="top"><h1>مكتبتي</h1><button id="sel">تحديد</button></div>
 <input id="q" type="search" placeholder="ابحث عن ملف أو عنوان أو مصطلح">
-<div id="secs"></div></header>
+</header>
 <main>
+<div id="dock" hidden>
+<label class="btn p">+ إضافة ملفات<input id="f" type="file" multiple hidden></label>
+<button id="tb">+ مصطلح</button>
+<button id="nb">+ ملاحظة</button>
+</div>
+<div id="secs" hidden></div>
+<button id="where" hidden></button>
 <div id="tf" hidden>
 <input id="tn" placeholder="المصطلح">
 <textarea id="td" rows="3" placeholder="التعريف"></textarea>
 <button class="p" id="ts">حفظ المصطلح</button>
 </div>
+<div id="nf" hidden>
+<textarea id="nt" rows="3" placeholder="مثلاً: امتحان المحاصيل، أو تسليم التقرير"></textarea>
+<label for="nd">الموعد (اختياري)</label><input id="nd" type="date">
+<button class="p" id="ns">حفظ الملاحظة</button>
+</div>
 <p id="st" role="status"></p>
+<div id="soon"></div>
 <div id="list"></div>
 </main>
-<nav id="dock">
-<label class="btn p">+ إضافة ملفات<input id="f" type="file" multiple hidden></label>
-<button id="tb">+ مصطلح</button>
-</nav>
+<nav id="tabs"><button data-t="files">📄 الملفات</button><button data-t="add">➕ إضافة</button><button data-t="sec">🗂 الأقسام</button></nav>
 <nav id="selbar" hidden><span id="cnt"></span><button id="all">تحديد الكل</button><select id="to" aria-label="القسم"></select><button id="mv" class="p">نقل</button><button id="no">إلغاء</button></nav>
 <div id="view" hidden><button id="back" aria-label="رجوع">✕</button><div id="body"></div><button id="pen" aria-label="قلم التظليل">✏️</button><div id="tools" hidden></div><span id="pn"></span></div>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -148,21 +170,49 @@ async function removeSec(name){
   for(const it of items.filter(i=>i.sec===name)){it.sec='';await req('readwrite',s=>s.put(it))}
   secs=secs.filter(s=>s!==name);keep();if(cur===name)cur='';await load();
 }
+const NOTES='__notes';
+function days(d){const [y,m,x]=d.split('-').map(Number),t=new Date();return Math.round((new Date(y,m-1,x)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)}
+function when(d){const n=days(d);return (n===0?'اليوم':n===1?'غداً':n===2?'بعد يومين':n>2?'بعد '+n+(n<11?' أيام':' يوماً'):'انتهى الموعد')+' · '+d}
+function note(it,L){
+  const a=el('article','',L);a.className='note'+(it.done?' done':'');a.dataset.k='📝';
+  el('strong',it.name,a);if(it.date)el('p',it.done?it.date:when(it.date),a);
+  const r=el('div','',a);
+  el('button',it.done?'لم تنتهِ':'تم ✓',r).onclick=async()=>{it.done=!it.done;await req('readwrite',s=>s.put(it));await load()};
+  if(it.date&&!it.done){const l=el('a','أضف للتقويم',r);l.className='btn';l.target='_blank';l.rel='noopener';
+    const day=x=>x.toISOString().slice(0,10).replace(/-/g,''),s=new Date(it.date+'T00:00:00Z');
+    l.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(it.name)+'&dates='+day(s)+'/'+day(new Date(+s+864e5))}
+  const d=el('button','حذف',r);d.onclick=async()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent='اضغط مرة أخرى للحذف';return}await req('readwrite',s=>s.delete(it.id));await load()};
+}
+function soon(){
+  const S=$('soon');S.textContent='';if(cur===NOTES||$('q').value.trim())return;
+  for(const n of items.filter(i=>i.kind==='note'&&!i.done&&i.date&&days(i.date)>=0&&days(i.date)<=3).sort((a,b)=>a.date.localeCompare(b.date))){
+    const b=el('button','📌 '+n.name+' — '+when(n.date),S);b.onclick=()=>{cur=NOTES;render()}}
+}
+let tab='files';
+function layout(){
+  $('list').hidden=$('soon').hidden=tab!=='files';$('secs').hidden=tab!=='sec';$('dock').hidden=tab!=='add';
+  if(tab!=='add')$('tf').hidden=$('nf').hidden=true;
+  $('where').hidden=tab!=='files'||!cur;$('where').textContent=(cur===NOTES?'📝 ملاحظات':cur)+'  ✕';
+  for(const b of $('tabs').children)b.className=b.dataset.t===tab?'p':'';
+}
+const go=t=>{tab=t;say('');render();scrollTo(0,0)};
+for(const b of $('tabs').children)b.onclick=()=>go(b.dataset.t);
+$('where').onclick=()=>{cur='';render()};
 function bar(){
   const B=$('secs');B.textContent='';
-  for(const s of ['',...secs]){const b=el('button',s||'الكل',B);if(s===cur)b.className='p';b.onclick=()=>{cur=s;render()};
-    if(s)b.oncontextmenu=e=>{e.preventDefault();removeSec(s)}}
+  for(const s of ['',NOTES,...secs]){const b=el('button',s===NOTES?'📝 ملاحظات':s||'الكل',B);if(s===cur)b.className='p';b.onclick=()=>{cur=s;go('files')};
+    if(s&&s!==NOTES)b.oncontextmenu=e=>{e.preventDefault();removeSec(s)}}
   el('button','+ قسم',B).onclick=()=>{const n=(prompt('اسم القسم')||'').trim();if(!n)return;if(!secs.includes(n))secs.push(n);keep();cur=n;render()};
 }
 let picking=false;const picked=new Set();
 function selbar(){
-  $('dock').hidden=picking;$('selbar').hidden=!picking;$('cnt').textContent='المحدد: '+picked.size;
+  $('tabs').hidden=picking;$('selbar').hidden=!picking;$('cnt').textContent='المحدد: '+picked.size;
   const t=$('to'),v=t.value;t.textContent='';
   for(const s of ['',...secs]){const o=el('option',s||'بدون قسم',t);o.value=s}
   t.value=secs.includes(v)?v:(secs[0]||'');
 }
 const stop=()=>{picking=false;picked.clear();render()};
-$('sel').onclick=()=>{if(picking)return stop();if(!secs.length)return say('أضف قسماً أولاً بزر «+ قسم».');picking=true;$('tf').hidden=true;say('المس الملفات التي تريد نقلها.');render()};
+$('sel').onclick=()=>{if(picking)return stop();if(!secs.length)return say('أضف قسماً أولاً بزر «+ قسم».');picking=true;tab='files';say('المس الملفات التي تريد نقلها.');render()};
 $('no').onclick=()=>{say('');stop()};
 $('all').onclick=()=>{document.querySelectorAll('#list article').forEach(a=>picked.add(+a.dataset.id));document.querySelectorAll('#list article').forEach(a=>a.classList.add('on'));selbar()};
 $('mv').onclick=async()=>{
@@ -172,12 +222,13 @@ $('mv').onclick=async()=>{
     items=await req('readonly',s=>s.getAll());stop();say('تم نقل '+n+' إلى '+(sec||'بدون قسم')+'.')}catch(e){say('تعذّر النقل.')}
 };
 function render(){
-  bar();selbar();
+  bar();selbar();soon();layout();$('sel').hidden=cur===NOTES;
   const q=norm($('q').value.trim()),L=$('list');L.textContent='';
   // title matches come first, then matches inside the file; newest first within each group
   const named=it=>norm(it.name).includes(q)||norm(it.title||'').includes(q);
   const top=it=>q&&named(it)?1:0;
-  for(const it of [...items].reverse().sort((a,b)=>top(b)-top(a))){
+  for(const it of [...items].reverse().sort((a,b)=>top(b)-top(a)||(cur===NOTES?(!!a.done-!!b.done)||(a.date||'9').localeCompare(b.date||'9'):0))){
+    if(it.kind==='note'){if(cur===NOTES||(!cur&&q)){if(!picking&&(!q||norm(it.name).includes(q)))note(it,L)}continue}
     if(cur&&it.sec!==cur)continue;
     const a=document.createElement('article');el('strong',it.title||it.name,a);if(it.title)el('p',it.name,a);
     const hits=[];
@@ -280,17 +331,18 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',remember);
 function restore(){
   let s;try{s=JSON.parse(localStorage.getItem('last'))}catch(e){}
-  if(!s)return;cur=secs.includes(s.sec)?s.sec:'';$('q').value=s.q||'';render();scrollTo(0,s.y||0);
+  if(!s)return;cur=s.sec===NOTES||secs.includes(s.sec)?s.sec:'';$('q').value=s.q||'';render();scrollTo(0,s.y||0);
   const it=items.find(i=>i.id===s.id);if(it)open(it,s.page||1);
 }
 function zoom(v){z=Math.min(Math.max(v,1),4);$('view').style.setProperty('--z',z)}
 let pinch=null;
 const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-$('view').addEventListener('touchstart',e=>{if(e.touches.length===2)pinch={d:gap(e.touches),z}},{passive:true});
+$('view').addEventListener('touchstart',e=>{if(e.touches.length===2)pinch={d:gap(e.touches),z,x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2}},{passive:true});
 $('view').addEventListener('touchmove',e=>{
   const el=$('body').firstElementChild;if(!pinch||e.touches.length!==2||!el)return;e.preventDefault();
   const t=e.touches,x=(t[0].clientX+t[1].clientX)/2,y=(t[0].clientY+t[1].clientY)/2;
-  const a=el.getBoundingClientRect(),fx=(x-a.left)/a.width,fy=(y-a.top)/a.height;
+  const a=el.getBoundingClientRect(),fx=(pinch.x-a.left)/a.width,fy=(pinch.y-a.top)/a.height;
+  pinch.x=x;pinch.y=y;
   zoom(pinch.z*gap(t)/pinch.d);
   const n=el.getBoundingClientRect();$('view').scrollLeft+=n.left+fx*n.width-x;$('view').scrollTop+=n.top+fy*n.height-y;
 },{passive:false});
@@ -300,11 +352,16 @@ $('body').onclick=e=>{if(!doc||pen)return;const x=e.clientX/innerWidth;if(x<.35)
 $('back').onclick=()=>{$('view').hidden=true;remember();if(url)URL.revokeObjectURL(url);url=null};
 let wide=innerWidth;
 addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(doc&&!$('view').hidden){zoom(1);draw(page)}});
-$('q').oninput=render;
+$('q').oninput=()=>{tab='files';render()};
+$('nb').onclick=()=>{$('nf').hidden=!$('nf').hidden;$('tf').hidden=true;if(!$('nf').hidden){scrollTo(0,0);$('nt').focus()}};
+$('ns').onclick=async()=>{
+  const n=$('nt').value.trim(),date=$('nd').value;if(!n)return say('اكتب الملاحظة أولاً.');
+  try{await req('readwrite',s=>s.add({name:n,kind:'note',pages:[''],date,sec:NOTES}));$('nt').value=$('nd').value='';$('nf').hidden=true;cur=NOTES;tab='files';say('تم حفظ الملاحظة.');await load()}catch(e){say('تعذّر الحفظ.')}
+};
 $('tb').onclick=()=>$('tf').hidden=!$('tf').hidden;
 $('ts').onclick=async()=>{
   const n=$('tn').value.trim(),d=$('td').value.trim();if(!n)return say('اكتب المصطلح أولاً.');
-  try{await req('readwrite',s=>s.add({name:n,kind:'term',pages:[d],sec:cur}));$('tn').value=$('td').value='';$('tf').hidden=true;say('تم حفظ المصطلح.');await load()}catch(e){say('تعذّر الحفظ.')}
+  try{await req('readwrite',s=>s.add({name:n,kind:'term',pages:[d],sec:cur===NOTES?'':cur}));$('tn').value=$('td').value='';$('tf').hidden=true;tab='files';say('تم حفظ المصطلح.');await load()}catch(e){say('تعذّر الحفظ.')}
 };
 const add=files=>navigator.locks.request('add',()=>addNow(files));
 async function addNow(files){
@@ -320,13 +377,13 @@ async function addNow(files){
         if(!pages.join('').trim())scan++;
       }else if(f.type.startsWith('image/'))kind='img';
       else pages=[await f.text()];
-      await req('readwrite',s=>s.add({name:f.name,kind,pages,blob:f,v:2,sec:cur}));ok++;
+      await req('readwrite',s=>s.add({name:f.name,kind,pages,blob:f,v:2,sec:cur===NOTES?'':cur}));ok++;
     }catch(x){bad.push(f.name)}
   }
   say('أُضيف '+ok+'.'+(scan?' بعض ملفات PDF صور ممسوحة، فيُبحث باسمها فقط.':'')+(bad.length?' تعذّرت إضافة: '+bad.join('، '):''));
   await load();
 }
-$('f').onchange=async e=>{await add([...e.target.files]);e.target.value=''};
+$('f').onchange=async e=>{tab='files';render();await add([...e.target.files]);e.target.value=''};
 // files sent from the Android share menu wait in a cache until they are added
 const shared=()=>navigator.locks.request('shared',sharedNow);
 async function sharedNow(){
