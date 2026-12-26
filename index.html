@@ -121,9 +121,16 @@ article>div:not(.prog){order:2}
 .prog b{flex:1;height:6px;border-radius:9px;background:#ffffff26;overflow:hidden}
 .prog i{display:block;height:100%}
 .prog small{font-size:11px;color:#d5e2ff;min-width:34px}
+#splash{position:fixed;inset:0;z-index:20;background:radial-gradient(circle,#123a7a,#071226 70%);animation:bye .6s 2.3s forwards}
+#splash div{position:absolute;top:50%;left:50%;white-space:nowrap;font:800 min(22vw,130px)/1.7 Tajawal,Tahoma,sans-serif;color:#fff;text-shadow:0 0 18px #4da3ff,0 0 40px #4da3ff;animation:vortex 1.8s cubic-bezier(.15,.7,.25,1) both}
+#splash span{display:inline-block;animation:spiral 1.6s cubic-bezier(.2,.8,.3,1) calc(var(--i)*.08s) both}
+@keyframes vortex{from{transform:translate(-50%,-50%) rotate(-1105deg) scale(.05)}to{transform:translate(-50%,-50%) rotate(-25deg) scale(1)}}
+@keyframes spiral{from{opacity:0;transform:rotate(360deg) translate(calc((var(--i) - 2)*40px),-120px) scale(2)}to{opacity:1;transform:none}}
+@keyframes bye{to{opacity:0;visibility:hidden}}
 </style>
 </head>
 <body>
+<div id="splash" dir="ltr" aria-label="CC8D3"><div><span style="--i:0">C</span><span style="--i:1">C</span><span style="--i:2">8</span><span style="--i:3">D</span><span style="--i:4">3</span></div></div>
 <div id="art"></div>
 <header><div class="top"><h1>مكتبتي</h1><button id="sel">تحديد</button></div>
 <input id="q" type="search" placeholder="ابحث عن ملف أو عنوان أو مصطلح">
@@ -389,6 +396,22 @@ $('body').onclick=e=>{if(!doc||pen)return;const x=e.clientX/innerWidth;if(x<.35)
 $('back').onclick=()=>{$('view').hidden=true;remember();render();if(url)URL.revokeObjectURL(url);url=null};
 let wide=innerWidth;
 addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(doc&&!$('view').hidden){zoom(1);draw(page)}});
+// phone back button: one history entry for each thing that can be closed
+const inView=()=>!$('view').hidden;
+const depth=()=>inView()?1+(pen?1:0):(picking?1:0)+(cur||tab!=='files'||$('q').value?1:0);
+function track(){setTimeout(()=>{for(let d=(history.state&&history.state.d)||0;d<depth();)history.pushState({d:++d},'')})}
+function stepBack(){
+  if(inView()){if(pen){pen=false;tools()}else $('back').click()}
+  else if(picking){say('');stop()}
+  else{cur='';tab='files';$('q').value='';say('');render()}
+}
+document.addEventListener('click',track,true);
+document.addEventListener('input',track,true);
+addEventListener('popstate',()=>{
+  const d=(history.state&&history.state.d)||0;
+  if(depth()<=d||!depth())return history.back();
+  while(depth()>d)stepBack();
+});
 $('q').oninput=()=>{tab='files';render()};
 $('nb').onclick=()=>{$('nf').hidden=!$('nf').hidden;$('tf').hidden=true;if(!$('nf').hidden){scrollTo(0,0);$('nt').focus()}};
 $('ns').onclick=async()=>{
@@ -435,5 +458,6 @@ o.onerror=()=>say('المتصفح يمنع الحفظ. افتح الصفحة خ�
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>say('جاهز للعمل بدون إنترنت.')).catch(()=>say('لم يكتمل التجهيز. اتصل بالإنترنت وأعد فتح التطبيق.'))}
 </script>
+<script>{const s=document.getElementById('splash');s.onclick=()=>s.remove();setTimeout(()=>s.remove(),3000)}</script>
 </body>
 </html>
