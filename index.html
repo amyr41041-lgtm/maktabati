@@ -121,11 +121,12 @@ article>div:not(.prog){order:2}
 .prog b{flex:1;height:6px;border-radius:9px;background:#ffffff26;overflow:hidden}
 .prog i{display:block;height:100%}
 .prog small{font-size:11px;color:#d5e2ff;min-width:34px}
-#splash{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle,#123a7a,#071226 70%);animation:bye .6s 2.9s forwards}
+#splash{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle,#123a7a,#071226 70%);animation:bye .6s 3.8s forwards}
 #splash .logo{position:relative;width:min(64vw,260px);aspect-ratio:1;animation:vortex 1.6s cubic-bezier(.15,.7,.25,1) both}
 #splash svg{width:100%;height:100%;overflow:visible}
 #splash .disc{fill:#0d2a5c}
 #splash .ring{fill:none;stroke:#7dd3fc;stroke-width:5;stroke-linecap:round;stroke-dasharray:580;stroke-dashoffset:580;filter:drop-shadow(0 0 8px #4da3ff);transform:rotate(-90deg);transform-origin:center;animation:draw 1.3s .7s forwards}
+#splash .uni{fill:#0d2a5c;font:800 14px Tajawal,Tahoma,sans-serif}
 #splash .book{transform-origin:100px 75px;animation:pop .7s .9s cubic-bezier(.2,1.7,.4,1) both}
 #splash .user{position:absolute;left:0;right:0;top:58%;text-align:center;font:800 min(12vw,48px)/1.4 Tajawal,Tahoma,sans-serif;color:#fff;text-shadow:0 0 14px #4da3ff,0 0 30px #4da3ff;transform:rotate(-12deg)}
 #splash .user span{display:inline-block;animation:spiral 1.4s cubic-bezier(.2,.8,.3,1) calc(.4s + var(--i)*.09s) both}
@@ -152,10 +153,10 @@ article>div:not(.prog){order:2}
 @keyframes fall{25%{transform:translate(var(--dx),27vh)}50%{transform:translate(calc(var(--dx)*-.4),54vh)}75%{transform:translate(var(--dx),81vh)}100%{transform:translate(0,112vh)}}
 @keyframes flutter{from{transform:rotate(-55deg) rotateY(0deg) rotateX(10deg)}to{transform:rotate(50deg) rotateY(65deg) rotateX(-20deg)}}
 #hello{font-size:13px;color:var(--ink);margin-top:6px}
-body.intro #list article{animation:slide .5s both;animation-delay:3s}
-body.intro #list article:nth-child(2){animation-delay:3.1s}body.intro #list article:nth-child(3){animation-delay:3.2s}
-body.intro #list article:nth-child(4){animation-delay:3.3s}body.intro #list article:nth-child(5){animation-delay:3.4s}
-body.intro #list article:nth-child(n+6){animation-delay:3.5s}
+body.intro #list article{animation:slide .5s both;animation-delay:3.9s}
+body.intro #list article:nth-child(2){animation-delay:4.0s}body.intro #list article:nth-child(3){animation-delay:4.1s}
+body.intro #list article:nth-child(4){animation-delay:4.2s}body.intro #list article:nth-child(5){animation-delay:4.3s}
+body.intro #list article:nth-child(n+6){animation-delay:4.4s}
 @keyframes slide{from{opacity:0;transform:translateY(30px)}}
 #soon .count{display:flex;align-items:center;gap:14px;border-radius:24px;background:var(--card);border:1.5px solid var(--accent);box-shadow:0 0 14px #4da3ff55;padding:10px 16px}
 #soon .count b{font-size:34px;line-height:1.2;color:var(--accent)}
@@ -166,23 +167,57 @@ html,body{overflow-x:clip;max-width:100%}
 #soon .count{display:flex}
 #soon .count span{min-width:0}
 #soon .count strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#set{background:#030a18e6;padding-inline:12px}
+#set .box{background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 16%,var(--card)),var(--card) 45%);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:28px;padding:16px;box-shadow:0 14px 40px #000a;margin-bottom:30px}
+#set .head{display:flex;justify-content:space-between;align-items:center}
+#set h2{margin:0;font-size:21px}
+#set h3{font-size:13px;margin:18px 0 8px;color:var(--mute)}
+#done{width:40px;height:40px;padding:0;border-radius:50%}
+#presets{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#presets button{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px 0;color:var(--ink);font-size:11px}
+#presets i{width:46px;height:46px;border-radius:50%;border:3px solid;display:grid;place-items:center;box-shadow:0 4px 10px #0007}
+#presets u{width:18px;height:18px;border-radius:50%}
+#set .group{background:#ffffff0d;border-radius:18px;padding:0 14px}
+#set label{margin:0;padding:10px 0;border-bottom:1px solid #ffffff14}
+#set label:last-child{border:0}
+#set input[type=color]{width:34px;height:34px;padding:0;border:2px solid #fff;border-radius:50%;overflow:hidden;background:none;cursor:pointer}
+#set input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#set input[type=color]::-webkit-color-swatch{border:0}
+#set input[type=checkbox]{appearance:none;width:48px;height:28px;border-radius:99px;background:#ffffff30;border:0;position:relative;cursor:pointer}
+#set input[type=checkbox]::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;right:3px;transition:.2s}
+#set input[type=checkbox]:checked{background:var(--accent)}
+#set input[type=checkbox]:checked::before{right:23px}
+#set .wide{display:block;width:100%;margin-top:12px;border-radius:16px}
+#set label:has(input[type=checkbox]){flex-direction:row-reverse}
+#change{display:block;width:100%;margin:0 0 10px;border-radius:14px}
+body::after{mix-blend-mode:normal;opacity:.32;color:var(--wm,#fff);-webkit-text-stroke:1.5px #000c;text-shadow:0 0 6px #000a}
+#tabs button{font-size:13px;padding:8px 2px}
+#resume{display:block;width:100%;margin-bottom:8px;border-radius:18px;border:1.5px solid var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#study section{background:var(--card);border:1.5px solid var(--accent);border-radius:24px;padding:14px;margin-bottom:12px;text-align:center}
+#study h3{margin:0 0 6px}
+#clock{font:800 56px/1.3 Tahoma,sans-serif;direction:ltr}
+.btns{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#card{width:100%;min-height:150px;border-radius:20px;font-size:20px;white-space:pre-wrap;overflow-wrap:anywhere;border:2px dashed var(--accent)}
+#card.turned{border-style:solid;font-size:16px}
+.mins{display:flex;gap:10px;margin:8px 0}
+.mins label{flex:1;font-size:13px}
+.mins input{text-align:center;font-size:20px;margin:4px 0 0}
 </style>
 </head>
 <body>
 <div id="splash" dir="ltr" aria-label="CC8D3 مكتبتي"><div class="logo">
 <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="disc" cx="100" cy="100" r="90"/><circle class="ring" cx="100" cy="100" r="92"/>
-<g class="book"><path d="M46 50Q73 40 100 57Q127 40 154 50V100Q127 91 100 108Q73 91 46 100Z" fill="#fff"/><path d="M100 57V108" stroke="#4da3ff" stroke-width="3"/><path d="M57 62q17-3 32 5M57 74q17-3 32 5M111 67q15-8 32-5M111 79q15-8 32-5" stroke="#8aa4cc" stroke-width="3" fill="none"/></g></svg>
+<g class="book"><path d="M46 50Q73 40 100 57Q127 40 154 50V100Q127 91 100 108Q73 91 46 100Z" fill="#fff"/><path d="M100 57V108" stroke="#4da3ff" stroke-width="3"/><g class="uni"><text x="127" y="70" direction="rtl" text-anchor="middle">جامعة</text><text x="127" y="88" direction="rtl" text-anchor="middle">الأنبار</text><text x="73" y="70" direction="rtl" text-anchor="middle">كلية</text><text x="73" y="88" direction="rtl" text-anchor="middle">الزراعة</text></g></g></svg>
 <div class="user"><span style="--i:0">C</span><span style="--i:1">C</span><span style="--i:2">8</span><span style="--i:3">D</span><span style="--i:4">3</span></div></div>
 <div class="name" dir="rtl">مكتبتي</div></div>
-<div id="set" hidden><div class="box"><h2>الإعدادات</h2>
-<div id="presets"></div>
-<label>لون الخلفية<input type="color" data-k="bg"></label>
-<label>لون داخل الأطار<input type="color" data-k="card"></label>
-<label>لون الأطار والأزرار<input type="color" data-k="frame"></label>
-<label>لون الكتابة<input type="color" data-k="text"></label>
-<label>إظهار صورة الخلفية<input type="checkbox" id="pic"></label>
-<button id="bell"></button><br><br>
-<button id="reset">التصميم الأصلي</button> <button id="done" class="p">تم</button></div></div>
+<div id="set" hidden><div class="box">
+<div class="head"><h2>⚙️ الإعدادات</h2><button id="done" aria-label="إغلاق">✕</button></div>
+<h3>🎨 ألوان جاهزة</h3><div id="presets"></div>
+<h3>🖌 ألوانك الخاصة</h3><div class="group"><label><span>🌌 الخلفية</span><input type="color" data-k="bg"></label><label><span>🗂 داخل الأطار</span><input type="color" data-k="card"></label><label><span>✨ الأطار والأزرار</span><input type="color" data-k="frame"></label><label><span>🔤 الكتابة</span><input type="color" data-k="text"></label></div>
+<h3>🌿 الزينة</h3><div class="group"><label><span>🖼 صورة الخلفية</span><input type="checkbox" role="switch" id="pic"></label><button id="change">📷 اختيار صورة من الهاتف</button><input type="file" id="photo" accept="image/*" hidden><label><span>🍃 أوراق متساقطة</span><input type="checkbox" role="switch" id="fallen"></label></div>
+<button id="bell" class="wide"></button>
+<button id="save" class="wide">💾 حفظ نسخة احتياطية</button><button id="load" class="wide">📥 استرجاع نسخة</button><input type="file" id="backup" hidden>
+<button id="reset" class="wide">↺ التصميم الأصلي</button></div></div>
 <style id="theme"></style>
 <div id="art"></div>
 <div id="leaves" aria-hidden="true"><i style="left:5%;width:30px;height:30px;--dx:34px;filter:blur(0px) drop-shadow(0 3px 4px #0007);opacity:0.95;animation-duration:15s;animation-delay:-2s"><b style="animation-duration:2.6s;background-image:var(--leaf0)"></b></i><i style="left:19%;width:17px;height:17px;--dx:-22px;filter:blur(1.2px) drop-shadow(0 3px 4px #0007);opacity:0.6;animation-duration:22s;animation-delay:-13s"><b style="animation-duration:3.3s;background-image:var(--leaf1)"></b></i><i style="left:33%;width:24px;height:24px;--dx:28px;filter:blur(0px) drop-shadow(0 3px 4px #0007);opacity:0.85;animation-duration:18s;animation-delay:-7s"><b style="animation-duration:4.0s;background-image:var(--leaf2)"></b></i><i style="left:47%;width:14px;height:14px;--dx:-18px;filter:blur(1.6px) drop-shadow(0 3px 4px #0007);opacity:0.5;animation-duration:26s;animation-delay:-19s"><b style="animation-duration:4.699999999999999s;background-image:var(--leaf0)"></b></i><i style="left:61%;width:28px;height:28px;--dx:-32px;filter:blur(0px) drop-shadow(0 3px 4px #0007);opacity:0.9;animation-duration:16s;animation-delay:-11s"><b style="animation-duration:2.6s;background-image:var(--leaf1)"></b></i><i style="left:74%;width:19px;height:19px;--dx:24px;filter:blur(0.8px) drop-shadow(0 3px 4px #0007);opacity:0.7;animation-duration:21s;animation-delay:-3s"><b style="animation-duration:3.3s;background-image:var(--leaf2)"></b></i><i style="left:86%;width:33px;height:33px;--dx:-30px;filter:blur(0px) drop-shadow(0 3px 4px #0007);opacity:0.95;animation-duration:19s;animation-delay:-15s"><b style="animation-duration:4.0s;background-image:var(--leaf0)"></b></i><i style="left:93%;width:15px;height:15px;--dx:-20px;filter:blur(1.4px) drop-shadow(0 3px 4px #0007);opacity:0.55;animation-duration:24s;animation-delay:-8s"><b style="animation-duration:4.699999999999999s;background-image:var(--leaf1)"></b></i><i style="left:12%;width:22px;height:22px;--dx:26px;filter:blur(0.4px) drop-shadow(0 3px 4px #0007);opacity:0.8;animation-duration:20s;animation-delay:-17s"><b style="animation-duration:2.6s;background-image:var(--leaf2)"></b></i><i style="left:55%;width:20px;height:20px;--dx:-26px;filter:blur(0.6px) drop-shadow(0 3px 4px #0007);opacity:0.75;animation-duration:23s;animation-delay:-1s"><b style="animation-duration:3.3s;background-image:var(--leaf0)"></b></i></div>
@@ -209,9 +244,13 @@ html,body{overflow-x:clip;max-width:100%}
 </div>
 <p id="st" role="status"></p>
 <div id="soon"></div>
+<button id="resume" hidden></button>
+<div id="study" hidden>
+<section><h3>⏱ مؤقت المذاكرة</h3><div id="clock">25:00</div><div id="mode">دراسة</div><div class="mins"><label>دقائق الدراسة<input id="wm" type="number" inputmode="numeric" min="1" max="300"></label><label>دقائق الاستراحة<input id="rm" type="number" inputmode="numeric" min="1" max="120"></label></div><div class="btns"><button id="go" class="p">ابدأ</button><button id="stop">إعادة</button></div></section>
+</div>
 <div id="list"></div>
 </main>
-<nav id="tabs"><button data-t="files">📄 الملفات</button><button data-t="add">➕ إضافة</button><button data-t="sec">🗂 الأقسام</button></nav>
+<nav id="tabs"><button data-t="files">📄 الملفات</button><button data-t="add">➕ إضافة</button><button data-t="sec">🗂 الأقسام</button><button data-t="study">📚 الدراسة</button></nav>
 <nav id="selbar" hidden><span id="cnt"></span><button id="all">تحديد الكل</button><select id="to" aria-label="القسم"></select><button id="mv" class="p">نقل</button><button id="no">إلغاء</button></nav>
 <div id="view" hidden><button id="back" aria-label="رجوع">✕</button><div id="body"></div><button id="pen" aria-label="قلم التظليل">✏️</button><div id="tools" hidden></div><span id="pn"></span></div>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -289,6 +328,11 @@ function soon(){
 }
 let tab='files';
 function layout(){
+  $('study').hidden=tab!=='study';
+  let last;try{last=JSON.parse(localStorage.getItem('recent'))}catch(e){}
+  const it=last&&items.find(i=>i.id===last.id);
+  $('resume').hidden=tab!=='files'||!it||!!cur||picking||!!$('q').value.trim();
+  if(it){$('resume').textContent='▶ تابع القراءة: '+(it.title||it.name)+' — صفحة '+last.page;$('resume').onclick=()=>open(it,last.page)}
   $('list').hidden=$('soon').hidden=tab!=='files';$('secs').hidden=tab!=='sec';$('dock').hidden=tab!=='add';
   if(tab!=='add')$('tf').hidden=$('nf').hidden=true;
   $('where').hidden=tab!=='files'||!cur;$('where').textContent=(cur===NOTES?'📝 ملاحظات':cur)+'  ✕';
@@ -379,7 +423,7 @@ async function draw(p,keep){
   c.width=v.width;c.height=v.height;
   await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
   if(mine!==turn)return;
-  $('body').replaceChildren(sheet(c));if(page>(curIt.far||0)){curIt.far=page;saveMarks()}remember();$('pn').textContent=page+' / '+doc.numPages;if(!keep)$('view').scrollTop=0;
+  $('body').replaceChildren(sheet(c));try{localStorage.setItem('recent',JSON.stringify({id:curIt.id,page}))}catch(e){}if(page>(curIt.far||0)){curIt.far=page;saveMarks()}remember();$('pn').textContent=page+' / '+doc.numPages;if(!keep)$('view').scrollTop=0;
 }
 let z=1;
 // highlighter: strokes are stored per page as fractions of the page width
@@ -518,12 +562,39 @@ header #q{background-image:none;padding-inline:18px}.top h1{border-color:${frame
 #tabs button.p,#secs button.p{background:${frame};color:${on};border-color:${frame}}`;
 }
 function setTheme(t){theme=t;try{t?localStorage.setItem('theme',JSON.stringify(t)):localStorage.removeItem('theme')}catch(e){say('تعذّر حفظ الإعدادات.')}dress()}
-for(const [name,t] of PRESETS){const b=el('button',name,$('presets'));b.style.cssText='background:'+t.card+';color:'+t.text+';border:2px solid '+t.frame;b.onclick=()=>setTheme(t===ORIGINAL?null:{...t})}
+for(const [name,t] of PRESETS){const b=el('button','',$('presets'));b.dataset.name=name;const dot=el('i','',b);dot.style.cssText='background:'+t.bg+';border-color:'+t.frame;el('u','',dot).style.background=t.frame;el('span',name,b);b.onclick=()=>setTheme(t===ORIGINAL?null:{...t})}
 for(const i of $('set').querySelectorAll('[data-k]'))i.oninput=()=>setTheme({...(theme||ORIGINAL),[i.dataset.k]:i.value});
-$('pic').onchange=()=>setTheme({...(theme||ORIGINAL),pic:$('pic').checked});
+// the person's own photo as the background, shrunk so it fits in the phone's storage
+let photo='';try{photo=localStorage.getItem('photo')||''}catch(e){}
+const wall=()=>{$('art').style.background=photo?'linear-gradient(#0007,#0007),url('+photo+') center/cover':'';tint()};
+// pick a watermark colour that stands out from the middle of the chosen photo
+function tint(){
+  const set=c=>document.documentElement.style.setProperty('--wm',c);
+  if(!photo||(theme&&!theme.pic))return set('#fff');
+  const img=new Image();img.onload=()=>{
+    const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');
+    g.drawImage(img,img.width*.15,img.height*.3,img.width*.7,img.height*.4,0,0,16,16);
+    const d=g.getImageData(0,0,16,16).data;let r=0,gr=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gr+=d[i+1];b+=d[i+2]}
+    r/=256;gr/=256;b/=256;const light=r*.3+gr*.6+b*.1;
+    set(light<110?'#fff':r>150&&gr>130&&b<120?'#5ff0ff':'#ffe14d')};
+  img.src=photo;
+}
+$('pic').onchange=()=>{const on=$('pic').checked;if(!on||theme)setTheme({...(theme||ORIGINAL),pic:on});if(on)$('photo').click()};
+$('change').onclick=()=>$('photo').click();
+$('photo').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const img=await createImageBitmap(f),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    photo=c.toDataURL('image/jpeg',.8);wall();if(theme&&!theme.pic)setTheme({...theme,pic:true});$('pic').checked=true;
+    localStorage.setItem('photo',photo)}catch(err){alert('تعذّر حفظ الصورة. جرّب صورة أخرى.')}
+};
+wall();
+let fallen=true;try{fallen=localStorage.getItem('fallen')!=='off'}catch(e){}
+const shed=()=>{$('leaves').hidden=!fallen;$('fallen').checked=fallen};shed();
+$('fallen').onchange=()=>{fallen=$('fallen').checked;try{localStorage.setItem('fallen',fallen?'on':'off')}catch(e){}shed()};
 $('gear').onclick=()=>$('set').hidden=false;
 $('done').onclick=()=>$('set').hidden=true;
-$('reset').onclick=()=>setTheme(null);
+$('reset').onclick=()=>{photo='';try{localStorage.removeItem('photo')}catch(e){}wall();setTheme(null)};
 dress();
 // reminders for notes that are due within 3 days, once a day, when the app is opened
 const canNotify=()=>'Notification' in window&&'serviceWorker' in navigator;
@@ -549,7 +620,44 @@ bell();
 function greet(){const t=new Date().getHours();$('hello').textContent=t>=5&&t<12?'☀️ صباح الخير':t>=12&&t<18?'🌤️ مساء الخير':'🌙 مساء الخير'}
 greet();document.addEventListener('visibilitychange',greet);
 // cards slide in once, as the opening screen leaves
-setTimeout(()=>document.body.classList.remove('intro'),4600);document.body.classList.add('intro');
+setTimeout(()=>document.body.classList.remove('intro'),5500);document.body.classList.add('intro');
+// study timer: 25 minutes of study, 5 of rest
+let mins={w:25,r:5};try{mins={...mins,...JSON.parse(localStorage.getItem('mins'))}}catch(e){}
+let rest=false,left=mins.w*60,end=0,tick=0;
+$('wm').value=mins.w;$('rm').value=mins.r;
+const face2=()=>{$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');$('mode').textContent=rest?'استراحة':'دراسة';$('go').textContent=tick?'إيقاف مؤقت':'ابدأ'};
+const halt=()=>{clearInterval(tick);tick=0};
+function beat(){
+  left=Math.max(0,Math.round((end-Date.now())/1000));
+  if(!left){halt();rest=!rest;left=(rest?mins.r:mins.w)*60;if(navigator.vibrate)navigator.vibrate([300,150,300]);alert(rest?'انتهت المذاكرة، خذ استراحة.':'انتهت الاستراحة، نرجع للدراسة.')}
+  face2();
+}
+$('go').onclick=()=>{if(tick)halt();else{end=Date.now()+left*1000;tick=setInterval(beat,500)}face2()};
+$('stop').onclick=()=>{halt();rest=false;left=mins.w*60;face2()};
+for(const [id,k,max] of [['wm','w',300],['rm','r',120]])$(id).onchange=()=>{
+  mins[k]=Math.min(max,Math.max(1,Math.round($(id).value)||mins[k]));$(id).value=mins[k];
+  try{localStorage.setItem('mins',JSON.stringify(mins))}catch(e){}
+  if(!tick){left=(rest?mins.r:mins.w)*60;face2()}
+};
+face2();
+// backup: notes, terms, sections, titles, highlights and reading progress (not the files themselves)
+$('save').onclick=()=>{
+  const data={app:'maktabati',secs,
+    own:items.filter(i=>i.kind==='note'||i.kind==='term').map(({id,...r})=>r),
+    files:items.filter(i=>i.blob).map(i=>({name:i.name,size:i.blob.size,title:i.title,sec:i.sec,marks:i.marks,far:i.far}))};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='maktabati-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('load').onclick=()=>$('backup').click();
+$('backup').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());if(d.app!=='maktabati')throw 0;
+    secs=[...new Set([...secs,...d.secs])];keep();
+    for(const n of d.own)if(!items.some(i=>i.kind===n.kind&&i.name===n.name&&i.date===n.date))await req('readwrite',s=>s.add(n));
+    for(const m of d.files){const it=items.find(i=>i.blob&&i.name===m.name&&i.blob.size===m.size);if(it){const {name,size,...rest}=m;Object.assign(it,rest);await req('readwrite',s=>s.put(it))}}
+    await load();alert('تم استرجاع النسخة.');
+  }catch(x){alert('تعذّر استرجاع هذا الملف.')}
+};
 $('q').oninput=()=>{tab='files';render()};
 $('nb').onclick=()=>{$('nf').hidden=!$('nf').hidden;$('tf').hidden=true;if(!$('nf').hidden){scrollTo(0,0);$('nt').focus()}};
 $('ns').onclick=async()=>{
@@ -596,6 +704,6 @@ o.onerror=()=>say('المتصفح يمنع الحفظ. افتح الصفحة خ�
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>say('جاهز للعمل بدون إنترنت.')).catch(()=>say('لم يكتمل التجهيز. اتصل بالإنترنت وأعد فتح التطبيق.'))}
 </script>
-<script>{const s=document.getElementById('splash');s.onclick=()=>s.remove();setTimeout(()=>s.remove(),3600)}</script>
+<script>{const s=document.getElementById('splash');s.onclick=()=>s.remove();setTimeout(()=>s.remove(),4500)}</script>
 </body>
 </html>
