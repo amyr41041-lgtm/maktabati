@@ -147,6 +147,7 @@ article>div:not(.prog){order:2}
 <label>لون الأطار والأزرار<input type="color" data-k="frame"></label>
 <label>لون الكتابة<input type="color" data-k="text"></label>
 <label>إظهار صورة الخلفية<input type="checkbox" id="pic"></label>
+<button id="bell"></button><br><br>
 <button id="reset">التصميم الأصلي</button> <button id="done" class="p">تم</button></div></div>
 <style id="theme"></style>
 <div id="art"></div>
@@ -485,6 +486,27 @@ $('gear').onclick=()=>$('set').hidden=false;
 $('done').onclick=()=>$('set').hidden=true;
 $('reset').onclick=()=>setTheme(null);
 dress();
+// reminders for notes that are due within 3 days, once a day, when the app is opened
+const canNotify=()=>'Notification' in window&&'serviceWorker' in navigator;
+function bell(){$('bell').textContent=!canNotify()?'الإشعارات غير مدعومة':Notification.permission==='granted'?'🔔 الإشعارات مفعّلة':'🔔 تفعيل الإشعارات'}
+async function remind(){
+  if(!canNotify()||Notification.permission!=='granted')return;
+  const due=items.filter(i=>i.kind==='note'&&!i.done&&i.date&&days(i.date)>=0&&days(i.date)<=3).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!due.length)return;
+  const stamp=new Date().toDateString()+due.map(n=>n.id).join();
+  try{if(localStorage.getItem('told')===stamp)return;
+    const reg=await navigator.serviceWorker.ready;
+    await reg.showNotification('مكتبتي: عندك مواعيد قريبة',{body:due.map(n=>n.name+' — '+when(n.date)).join('\n'),icon:'icon-192.png',badge:'icon-192.png',tag:'due',lang:'ar',dir:'rtl'});
+    localStorage.setItem('told',stamp)}catch(e){}
+}
+$('bell').onclick=async()=>{
+  if(!canNotify())return;
+  const p=await Notification.requestPermission();bell();
+  if(p==='granted'){localStorage.removeItem('told');await remind()}
+  else alert('الإشعارات مرفوضة. فعّلها من إعدادات الهاتف لهذا التطبيق.');
+};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')remind()});
+bell();
 $('q').oninput=()=>{tab='files';render()};
 $('nb').onclick=()=>{$('nf').hidden=!$('nf').hidden;$('tf').hidden=true;if(!$('nf').hidden){scrollTo(0,0);$('nt').focus()}};
 $('ns').onclick=async()=>{
@@ -525,7 +547,7 @@ async function sharedNow(){
 }
 const o=indexedDB.open('maktabati',1);
 o.onupgradeneeded=()=>o.result.createObjectStore('i',{keyPath:'id',autoIncrement:true});
-o.onsuccess=()=>{db=o.result;load().then(restore).then(upgrade).then(shared);try{navigator.storage.persist()}catch(e){}};
+o.onsuccess=()=>{db=o.result;load().then(restore).then(()=>{remind()}).then(upgrade).then(shared);try{navigator.storage.persist()}catch(e){}};
 o.onerror=()=>say('المتصفح يمنع الحفظ. افتح الصفحة خارج وضع التصفح الخفي.');
 </script>
 <script>
