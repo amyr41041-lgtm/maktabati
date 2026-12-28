@@ -209,6 +209,9 @@ body::after{mix-blend-mode:normal;opacity:.32;color:var(--wm,#fff);-webkit-text-
 .qbox button.ok{background:#1f7a44;color:#fff}.qbox button.no{background:#8a2b2b;color:#fff}
 #qadd{margin-inline-start:6px}
 #selbar button{padding:8px 10px;font-size:14px}
+#set .count-row{display:flex;align-items:center;gap:10px;padding:4px 0 14px;font-size:13px}
+#set #many{flex:1;width:auto;height:32px;border:0;background:none;padding:0;accent-color:var(--accent)}
+#num{min-width:24px;text-align:center}
 </style>
 </head>
 <body>
@@ -221,7 +224,7 @@ body::after{mix-blend-mode:normal;opacity:.32;color:var(--wm,#fff);-webkit-text-
 <div class="head"><h2>⚙️ الإعدادات</h2><button id="done" aria-label="إغلاق">✕</button></div>
 <h3>🎨 ألوان جاهزة</h3><div id="presets"></div>
 <h3>🖌 ألوانك الخاصة</h3><div class="group"><label><span>🌌 الخلفية</span><input type="color" data-k="bg"></label><label><span>🗂 داخل الأطار</span><input type="color" data-k="card"></label><label><span>✨ الأطار والأزرار</span><input type="color" data-k="frame"></label><label><span>🔤 الكتابة</span><input type="color" data-k="text"></label></div>
-<h3>🌿 الزينة</h3><div class="group"><label><span>🖼 صورة الخلفية</span><input type="checkbox" role="switch" id="pic"></label><button id="change">📷 اختيار صورة من الهاتف</button><input type="file" id="photo" accept="image/*" hidden><label><span>🍃 أوراق متساقطة</span><input type="checkbox" role="switch" id="fallen"></label></div>
+<h3>🌿 الزينة</h3><div class="group"><label><span>🖼 صورة الخلفية</span><input type="checkbox" role="switch" id="pic"></label><button id="change">📷 اختيار صورة من الهاتف</button><input type="file" id="photo" accept="image/*" hidden><label><span>🍃 أوراق متساقطة</span><input type="checkbox" role="switch" id="fallen"></label><div class="count-row"><span>قليل</span><input type="range" id="many" min="3" max="40" step="1" aria-label="عدد الأوراق"><span>كثير</span><b id="num"></b></div></div>
 <button id="bell" class="wide"></button>
 <button id="save" class="wide">💾 حفظ نسخة احتياطية</button><button id="load" class="wide">📥 استرجاع نسخة</button><input type="file" id="backup" hidden>
 <button id="reset" class="wide">↺ التصميم الأصلي</button></div></div>
@@ -600,6 +603,18 @@ wall();
 let fallen=true;try{fallen=localStorage.getItem('fallen')!=='off'}catch(e){}
 const shed=()=>{$('leaves').hidden=!fallen;$('fallen').checked=fallen};shed();
 $('fallen').onchange=()=>{fallen=$('fallen').checked;try{localStorage.setItem('fallen',fallen?'on':'off')}catch(e){}shed()};
+// number of falling leaves
+const seeds=[...$('leaves').children];
+function sow(n){
+  const L=$('leaves');L.textContent='';
+  for(let i=0;i<n;i++){const x=seeds[i%seeds.length].cloneNode(true),d=17+(i*7)%10;
+    if(i>=seeds.length){x.style.left=(i*37+11)%96+'%';x.style.animationDuration=d+'s';x.style.animationDelay=-((i*5.3)%d)+'s'}
+    L.append(x)}
+  $('num').textContent=n;
+}
+let leafs=10;try{leafs=+localStorage.getItem('leafs')||10}catch(e){}
+$('many').value=leafs;sow(leafs);
+$('many').oninput=()=>{const n=+$('many').value;sow(n);if(!fallen){fallen=true;shed();try{localStorage.setItem('fallen','on')}catch(e){}}try{localStorage.setItem('leafs',n)}catch(e){}};
 $('gear').onclick=()=>$('set').hidden=false;
 $('done').onclick=()=>$('set').hidden=true;
 $('reset').onclick=()=>{photo='';try{localStorage.removeItem('photo')}catch(e){}wall();setTheme(null)};
@@ -674,7 +689,9 @@ function pick(){
   for(const it of items.filter(i=>i.kind==='pdf'||i.kind==='txt')){const o=el('option',it.title||it.name,s);o.value=it.id}
   if([...s.options].some(o=>o.value===v))s.value=v;
 }
-const tidy=t=>t.replace(/[\u064B-\u0652\u0670]/g,'').replace(/ا([أإآ])ل/g,'ال$1').replace(/(^|[\s(])([وبف]?)اال(?=\p{L})/gu,'$1$2الا').replace(/ +/g,' ');
+const LOST={'البئة':'البيئة','البئ':'البيئي','بئة':'بيئة','بئ':'بيئي','الحاة':'الحياة','حاة':'حياة','حاته':'حياته','الحة':'الحية','الحوي':'الحيوي','حوي':'حيوي','الحوية':'الحيوية','حوية':'حيوية','فه':'فيه','فها':'فيها','حدثة':'حديثة','علمة':'علمية','الماه':'المياه','تمز':'تميز','تتمز':'تتميز','عش':'يعيش','الذن':'الذين','الت':'التي','كثرة':'كثيرة','الأحاء':'الأحياء','أحاء':'أحياء','طبعة':'طبيعة','الطبعة':'الطبيعة','طبعي':'طبيعي','الطبعي':'الطبيعي'};
+const mend=t=>t.replace(/\p{L}+/gu,w=>Object.hasOwn(LOST,w)?LOST[w]:w).replace(/العيعيش|العيش البيئي/g,'العش البيئي');
+const tidy=t=>mend(t).replace(/[\u064B-\u0652\u0670]/g,'').replace(/ا([أإآ])ل/g,'ال$1').replace(/(^|[\s(])([وبف]?)اال(?=\p{L})/gu,'$1$2الا').replace(/ +/g,' ');
 const unnumber=s=>s.replace(/^\s*(?:[\d٠-٩]+|[أ-ي])\s*[-–).]\s*/,'').replace(/^[\s\-–•●▪]+/,'').trim();
 function headings(text){
   const L=text.split('\n').map(s=>s.trim()).filter(Boolean),out=[],item=/^(?:[\d٠-٩]+|[أ-ي])\s*[-–).]|^[•●▪\-–]/;
@@ -716,21 +733,22 @@ $('toq').onclick=()=>{
   picking=false;picked.clear();tab='study';say('');render();$('qf').value=list[0].id;make(list);scrollTo(0,0);
 };
 $('make').onclick=()=>{const it=items.find(i=>i.id===+$('qf').value);make(it?[it]:[])};
+function fixable(node,obj,key,lead){node.contentEditable='true';node.oninput=()=>obj[key]=node.textContent.slice(node.textContent.startsWith(lead)?lead.length:0)}
 function make(list){
   const Q=$('qs');Q.textContent='';$('score').textContent='';
   if(!list.length){$('score').textContent='أضف ملف PDF أولاً.';return}
   if(list.length>1)el('p','من '+list.length+' ملفات محددة',Q);
   const {mcq,defs,lists}=build(list.map(i=>i.pages.join('\n')).join('\n'));
   if(!mcq.length&&!defs.length&&!lists.length){$('score').textContent='لم أجد نصاً كافياً. قد يكون الملف صوراً ممسوحة.';return}
-  made={title:list.map(i=>i.title||i.name).join(' + '),mcq,defs,lists};
-  el('button','⬇️ حفظ الأسئلة كملف PDF',Q).onclick=savePdf;
-  for(const l of lists){const box=el('div','',Q);box.className='qbox';el('p','اذكر: '+l.q,box);const b=el('button','أظهر الإجابة',box);b.onclick=()=>{b.textContent=l.a.map((x,i)=>(i+1)+'- '+x).join('\n');b.style.whiteSpace='pre-wrap'}}
+  made={sec:list[0].sec||'',title:list.map(i=>i.title||i.name).join(' + '),mcq,defs,lists};
+  el('button','💾 حفظ الأسئلة داخل التطبيق',Q).onclick=savePdf;el('p','يمكنك لمس نص أي سؤال لتصحيحه قبل الحفظ.',Q);
+  for(const l of lists){const box=el('div','',Q);box.className='qbox';fixable(el('p','اذكر: '+l.q,box),l,'q','اذكر: ');const b=el('button','أظهر الإجابة',box);b.onclick=()=>{b.textContent=l.a.map((x,i)=>(i+1)+'- '+x).join('\n');b.style.whiteSpace='pre-wrap'}}
   let right=0,done=0;
-  for(const m of mcq){const box=el('div','',Q);box.className='qbox';el('p',m.q,box);
+  for(const m of mcq){const box=el('div','',Q);box.className='qbox';fixable(el('p',m.q,box),m,'q','');
     const bs=m.options.map(o=>el('button',o,box));
     bs.forEach(b=>b.onclick=()=>{if(box.dataset.d)return;box.dataset.d=1;done++;const ok=b.textContent===m.answer;if(ok)right++;else b.className='no';
       bs.find(x=>x.textContent===m.answer).className='ok';$('score').textContent='النتيجة: '+right+' من '+done})}
-  for(const d of defs){const box=el('div','',Q);box.className='qbox';el('p','عرّف / اشرح: '+d.q,box);const b=el('button','أظهر الإجابة',box);b.onclick=()=>b.textContent=d.a}
+  for(const d of defs){const box=el('div','',Q);box.className='qbox';fixable(el('p','عرّف / اشرح: '+d.q,box),d,'q','عرّف / اشرح: ');const b=el('button','أظهر الإجابة',box);b.onclick=()=>b.textContent=d.a}
 }
 // the questions as an A4 PDF: each page is drawn on a canvas, so Arabic renders correctly
 let made=null;
@@ -762,7 +780,12 @@ function savePdf(){
     obj(id+2,'<</Length '+draw.length+'>>',draw)});
   const xref=size,count=offs.length;
   put('xref\n0 '+count+'\n0000000000 65535 f \n'+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+count+'/Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'application/pdf'}));a.download='اسئلة.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  const file=new File(parts,'أسئلة - '+made.title.slice(0,60).replace(/\.pdf/gi,'')+'.pdf',{type:'application/pdf'});
+  add([file]).then(async()=>{
+    const it=items.find(i=>i.name===file.name&&i.blob&&i.blob.size===file.size);
+    if(it){it.sec=made.sec;it.pages=it.pages.map((_,i)=>i?'':made.title);await req('readwrite',s=>s.put(it))}
+    cur='';tab='files';await load();say('تم حفظ الأسئلة في «الملفات».');
+  }).catch(()=>say('تعذّر حفظ الملف.'));
 }
 $('q').oninput=()=>{tab='files';render()};
 $('nb').onclick=()=>{$('nf').hidden=!$('nf').hidden;$('tf').hidden=true;if(!$('nf').hidden){scrollTo(0,0);$('nt').focus()}};
