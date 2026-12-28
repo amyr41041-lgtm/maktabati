@@ -674,23 +674,35 @@ function pick(){
   for(const it of items.filter(i=>i.kind==='pdf'||i.kind==='txt')){const o=el('option',it.title||it.name,s);o.value=it.id}
   if([...s.options].some(o=>o.value===v))s.value=v;
 }
+const tidy=t=>t.replace(/[\u064B-\u0652\u0670]/g,'').replace(/ا([أإآ])ل/g,'ال$1').replace(/(^|[\s(])([وبف]?)اال(?=\p{L})/gu,'$1$2الا').replace(/ +/g,' ');
+const unnumber=s=>s.replace(/^\s*(?:[\d٠-٩]+|[أ-ي])\s*[-–).]\s*/,'').replace(/^[\s\-–•●▪]+/,'').trim();
+function headings(text){
+  const L=text.split('\n').map(s=>s.trim()).filter(Boolean),out=[],item=/^(?:[\d٠-٩]+|[أ-ي])\s*[-–).]|^[•●▪\-–]/;
+  for(let i=0;i<L.length&&out.length<8;i++){
+    if(!/[:：]$/.test(L[i]))continue;const q=unnumber(L[i].replace(/[:：]$/,''));if(q.length<6||q.length>110)continue;
+    const a=[];for(let j=i+1;j<L.length&&a.length<10;j++){if(item.test(L[j]))a.push(unnumber(L[j]));else if(a.length&&!/[.:]$/.test(a[a.length-1])&&!/[:：]/.test(L[j]))a[a.length-1]+=' '+L[j];else break}
+    if(a.length>1)out.push({q,a});
+  }
+  return out;
+}
 function build(text){
+  text=tidy(text);
   const flat=text.replace(/([^.!?؟:\n])\n(?![\s\d•●▪\-])/g,'$1 ');
-  const all=[...new Set(flat.split(/[\n•●▪]+|[.!?؟](?=\s|$)/).map(s=>s.replace(/\s+/g,' ').trim()).filter(s=>s.length>25&&s.length<260))];
+  const all=[...new Set(flat.split(/[\n•●▪]+|[.!?؟](?=\s|$)/).map(s=>unnumber(s.replace(/\s+/g,' '))).filter(s=>s.length>25&&s.length<220&&!/[:،,(]$/.test(s)))];
   const words=s=>s.match(/[\p{L}\p{M}]{4,}/gu)||[],freq=new Map();
   for(const s of all)for(const w of words(s))if(!STOP.has(w.toLowerCase()))freq.set(w,(freq.get(w)||0)+1);
   const keys=[...freq.keys()],arab=w=>/[\u0600-\u06FF]/.test(w),used=new Set(),mcq=[],defs=[];
   for(const s of shuffle(all.slice())){
     const d=s.match(/^[\s\d\-–().]*([^:]{3,40}?)(?:\s*:\s*|\s+(?:هو|هي|is|are)\s+)(.{15,})$/);
     if(d&&defs.length<5&&d[1].split(' ').length<=5){defs.push({q:d[1].trim(),a:d[2].trim()});continue}
-    if(mcq.length>=10||s.split(' ').length<6)continue;
+    if(mcq.length>=10||s.split(' ').length<7||s.split(' ').length>28)continue;
     const c=words(s).filter(w=>freq.has(w)&&!used.has(w)).sort((a,b)=>freq.get(b)-freq.get(a)||b.length-a.length)[0];
     if(!c)continue;
     const like=shuffle(keys.filter(w=>w!==c&&arab(w)===arab(c))).sort((a,b)=>(b.startsWith('ال')===c.startsWith('ال'))-(a.startsWith('ال')===c.startsWith('ال'))).slice(0,3);
     if(like.length<3)continue;
     used.add(c);mcq.push({q:s.replace(c,'ـــــــــ'),answer:c,options:shuffle([c,...like])});
   }
-  return{mcq,defs};
+  return{mcq,defs,lists:headings(text)};
 }
 $('qadd').onclick=()=>$('qfile').click();
 $('qfile').onchange=async e=>{
@@ -708,14 +720,49 @@ function make(list){
   const Q=$('qs');Q.textContent='';$('score').textContent='';
   if(!list.length){$('score').textContent='أضف ملف PDF أولاً.';return}
   if(list.length>1)el('p','من '+list.length+' ملفات محددة',Q);
-  const {mcq,defs}=build(list.map(i=>i.pages.join('\n')).join('\n'));
-  if(!mcq.length&&!defs.length){$('score').textContent='لم أجد نصاً كافياً. قد يكون الملف صوراً ممسوحة.';return}
+  const {mcq,defs,lists}=build(list.map(i=>i.pages.join('\n')).join('\n'));
+  if(!mcq.length&&!defs.length&&!lists.length){$('score').textContent='لم أجد نصاً كافياً. قد يكون الملف صوراً ممسوحة.';return}
+  made={title:list.map(i=>i.title||i.name).join(' + '),mcq,defs,lists};
+  el('button','⬇️ حفظ الأسئلة كملف PDF',Q).onclick=savePdf;
+  for(const l of lists){const box=el('div','',Q);box.className='qbox';el('p','اذكر: '+l.q,box);const b=el('button','أظهر الإجابة',box);b.onclick=()=>{b.textContent=l.a.map((x,i)=>(i+1)+'- '+x).join('\n');b.style.whiteSpace='pre-wrap'}}
   let right=0,done=0;
   for(const m of mcq){const box=el('div','',Q);box.className='qbox';el('p',m.q,box);
     const bs=m.options.map(o=>el('button',o,box));
     bs.forEach(b=>b.onclick=()=>{if(box.dataset.d)return;box.dataset.d=1;done++;const ok=b.textContent===m.answer;if(ok)right++;else b.className='no';
       bs.find(x=>x.textContent===m.answer).className='ok';$('score').textContent='النتيجة: '+right+' من '+done})}
   for(const d of defs){const box=el('div','',Q);box.className='qbox';el('p','عرّف / اشرح: '+d.q,box);const b=el('button','أظهر الإجابة',box);b.onclick=()=>b.textContent=d.a}
+}
+// the questions as an A4 PDF: each page is drawn on a canvas, so Arabic renders correctly
+let made=null;
+function savePdf(){
+  const W=1240,H=1754,pages=[];let c,g,y;
+  const page=()=>{c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction='rtl';g.textAlign='right';y=110;pages.push(c)};
+  const write=(text,size=30,color='#111',gap=8)=>{
+    g.font=(size>30?'bold ':'')+size+'px Tajawal,Tahoma,sans-serif';const lines=[];let line='';
+    for(const w of text.split(' ')){const t=line?line+' '+w:w;if(g.measureText(t).width>W-180&&line){lines.push(line);line=w}else line=t}
+    lines.push(line);
+    for(const l of lines){if(y>H-90){page()}g.font=(size>30?'bold ':'')+size+'px Tajawal,Tahoma,sans-serif';g.fillStyle=color;g.fillText(l,W-90,y);y+=size*1.6}
+    y+=gap;
+  };
+  page();write('أسئلة: '+made.title,40,'#0d2a5c',24);
+  const key=[];let n=0;
+  for(const l of made.lists){write('س'+(++n)+': اذكر '+l.q,33);y+=90;key.push('س'+n+': '+l.a.join(' ، '))}
+  for(const d of made.defs){write('س'+(++n)+': عرّف / اشرح: '+d.q,33);y+=90;key.push('س'+n+': '+d.a)}
+  for(const m of made.mcq){if(y>H-420)page();write('س'+(++n)+': أكمل الفراغ: '+m.q,33);m.options.forEach((o,i)=>write('أبجد'[i]+') '+o,30,'#222',0));y+=20;key.push('س'+n+': '+m.answer)}
+  page();write('الأجوبة',40,'#0d2a5c',24);for(const k of key)write(k,28);
+  // minimal PDF: one full-page JPEG per page
+  const enc=new TextEncoder(),parts=[],offs=[];let size=0;
+  const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);size+=b.length};
+  const obj=(id,body,bin)=>{offs[id]=size;put(id+' 0 obj\n'+body);if(bin){put('\nstream\n');put(bin);put('\nendstream')}put('\nendobj\n')};
+  put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,'<</Type/Pages/Count '+pages.length+'/Kids['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']>>');
+  pages.forEach((cv,i)=>{const id=3+i*3,jpg=Uint8Array.from(atob(cv.toDataURL('image/jpeg',.85).split(',')[1]),ch=>ch.charCodeAt(0)),draw=enc.encode('q 595 0 0 842 0 0 cm /I Do Q');
+    obj(id,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(id+1)+' 0 R>>>>/Contents '+(id+2)+' 0 R>>');
+    obj(id+1,'<</Type/XObject/Subtype/Image/Width '+W+'/Height '+H+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>',jpg);
+    obj(id+2,'<</Length '+draw.length+'>>',draw)});
+  const xref=size,count=offs.length;
+  put('xref\n0 '+count+'\n0000000000 65535 f \n'+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+count+'/Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'application/pdf'}));a.download='اسئلة.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 $('q').oninput=()=>{tab='files';render()};
 $('nb').onclick=()=>{$('nf').hidden=!$('nf').hidden;$('tf').hidden=true;if(!$('nf').hidden){scrollTo(0,0);$('nt').focus()}};
